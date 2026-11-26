@@ -61,6 +61,7 @@ export default function RootLayout({children}){
     <a href="/ideas" style={navLink}>Events</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
+    <a href="https://posledni-vlak.vercel.app/" style={navLink} lang="cs">Poslední vlak</a>
     <a href="/pay" style={{...navLink,background:"#342a54",color:"#fff",borderColor:"#342a54"}}>Feel Free to Pay ✨</a>
   </div>
 
