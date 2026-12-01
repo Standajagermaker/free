@@ -3,15 +3,15 @@ export const dynamic="force-dynamic";
 async function finland(){
 const base="https://rata.digitraffic.fi/api/v1/";
 const get=async p=>{const r=await fetch(base+p,{next:{revalidate:60},signal:AbortSignal.timeout(15000),headers:{"Digitraffic-User":"RailTycoon","Accept":"application/json"}});if(!r.ok)throw Error("Digitraffic HTTP "+r.status);return r.json()};
-const [trains,locations,operators]=await Promise.all([get("live-trains?running_trains=true"),get("train-locations/latest"),get("metadata/operators")]);
+const [trains,locations,operators]=await Promise.all([get("live-trains?running_trains=true&train_categories=Cargo,Long-distance,Commuter"),get("train-locations/latest"),get("metadata/operators").catch(()=>[])]);
 const loc=new Map(locations.map(l=>[l.departureDate+"/"+l.trainNumber,l]));
 const ops=new Map(operators.map(o=>[o.operatorShortCode,o.operatorName]));
 const segments=[];
-for(const t of trains){if(t.cancelled||!t.runningCurrently)continue;const l=loc.get(t.departureDate+"/"+t.trainNumber),p=l?.location?.coordinates;if(!p||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Date.now()-Date.parse(l.timestamp)>600000)continue;
+for(const t of trains){if(t.cancelled||t.runningCurrently===false)continue;const l=loc.get(t.departureDate+"/"+t.trainNumber),p=l?.location?.coordinates;if(!p||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Date.now()-Date.parse(l.timestamp)>600000)continue;
 const id="fi:"+t.departureDate+":"+t.trainNumber;
 const stops=t.timeTableRows||[],last=stops.filter(s=>s.actualTime).at(-1),next=stops.find(s=>!s.actualTime);
-segments.push({trips:[{tripId:id,displayName:t.trainType+" "+t.trainNumber,agencyName:ops.get(t.operatorShortCode)||t.operatorShortCode}],mode:t.trainCategory==="Cargo"?"FREIGHT":"RAIL",gps:[p[1],p[0]],gpsTime:l.timestamp,from:stops[0]?.stationShortCode,to:stops.at(-1)?.stationShortCode,lastStop:last?.stationShortCode,nextStop:next?.stationShortCode,delay:last?.differenceInMinutes??null,realTime:true});}
-return NextResponse.json({segments,source:"Fintraffic Digitraffic / CC BY 4.0",fetchedAt:new Date().toISOString()},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
+segments.push({trips:[{tripId:id,displayName:t.trainType+" "+t.trainNumber,agencyName:ops.get(t.operatorShortCode)||t.operatorShortCode}],mode:t.trainCategory==="Cargo"?"FREIGHT":"RAIL",gps:[p[1],p[0]],gpsTime:l.timestamp,speed:l.speed,from:stops[0]?.stationShortCode,to:stops.at(-1)?.stationShortCode,lastStop:last?.stationShortCode,nextStop:next?.stationShortCode,delay:last?.differenceInMinutes??null,realTime:true});}
+return NextResponse.json({segments,source:"Fintraffic Digitraffic / CC BY 4.0",diagnostics:{trains:trains.length,locations:locations.length,freight:segments.filter(s=>s.mode==="FREIGHT").length},fetchedAt:new Date().toISOString()},{headers:{"Cache-Control":"public, s-maxage=60, stale-while-revalidate=30"}});
 }
 
 export async function GET(req){
