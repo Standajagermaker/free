@@ -28,7 +28,7 @@ try{
 const q=new URL(req.url).searchParams;
 const region=q.get("region")||"central";
 if(region==="finland")return await finland();
-const bounds={europe:["35,-12","71,32"],central:["46,9","51,17"],west:["46,2","51,9"],north:["51,5","55,15"],east:["46,17","51,24"]}[region]||["46,9","51,17"];
+const bounds={dach:["45.5,5.5","55.1,17.2"],europe:["35,-12","71,32"],central:["46,9","51,17"],west:["46,2","51,9"],north:["51,5","55,15"],east:["46,17","51,24"]}[region]||["46,9","51,17"];
 const now=Math.floor(Date.now()/60000)*60000;
 const params=new URLSearchParams({min:bounds[0],max:bounds[1],zoom:region==="europe"?"5":"7",precision:"5",startTime:new Date(now-60000).toISOString(),endTime:new Date(now+120000).toISOString()});
 let response=await fetch("https://api.transitous.org/api/v6/map/trips?"+params,{next:{revalidate:60},signal:AbortSignal.timeout(15000),headers:{"User-Agent":"RailTycoon/0.03 (https://feelfree2.vercel.app/railtycoon)",Accept:"application/json"}});
