@@ -17,6 +17,7 @@ function SubHeader(){
   let text = "Create anonymous ads";
   if(p.startsWith("/ideas")) text = "Events";
   if(p.startsWith("/trips")) text = "Trip tips";
+  if(p.startsWith("/railtycoon")) text = "RailTycoon · Executive Digital Twin";
   if(p.startsWith("/pay")) text = "Feel Free to Pay · Preview";
   return (
     <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",fontFamily:"Arial",fontSize:26,fontWeight:700}}>
@@ -62,6 +63,7 @@ export default function RootLayout({children}){
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
     <a href="https://posledni-vlak.vercel.app/" style={navLink} lang="cs">Poslední vlak</a>
+    <a href="/railtycoon" style={navLink}>RailTycoon 🚆</a>
     <a href="/pay" style={{...navLink,background:"#342a54",color:"#fff",borderColor:"#342a54"}}>Feel Free to Pay ✨</a>
   </div>
 
