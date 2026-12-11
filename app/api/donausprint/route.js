@@ -15,8 +15,10 @@ const ranges = {
   food: [0, 90],
   shop: [0, 90],
   sport: [0, 10],
+  space: [0, 80],
+  aqua: [0, 100],
 };
-const rewardLimits = { race: 40500, hotel: 23, food: 10, shop: 17, sport: 7 };
+const rewardLimits = { race: 40500, hotel: 23, food: 10, shop: 17, sport: 7, space: 19, aqua: 79 };
 const bonusClock = { food: 550, shop: 400 };
 const shopOrderCheckpoints = [0, 1, 2, 4, 6, 9, 12, 16, 20];
 
@@ -200,6 +202,13 @@ export async function POST(req) {
   let minimumDuration = 30000;
   if (game === "race") minimumDuration = score;
   if (game === "sport") minimumDuration = 3500;
+  if (game === "space") {
+    minimumDuration = score === maximum ? 12000 : Math.max(3000, 32000 + 450 * score - 2600 * penalties);
+  }
+  if (game === "aqua") {
+    if (score % 4 !== 0) return json({ error: "invalid_result" }, 422);
+    minimumDuration = score === maximum ? 10000 : Math.max(3000, 36000 + 95 * score - 1800 * penalties);
+  }
   if (game === "hotel" && Object.hasOwn(body, "penalties")) {
     minimumDuration = Math.max(4000, 30000 + 650 * score - 3000 * penalties);
   }

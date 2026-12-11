@@ -37,6 +37,10 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 .stage[data-reward="true"]{min-height:352px}.stage[data-reward="true"] #result h2{font-size:clamp(23px,4.7vw,46px)}
 @media(max-width:590px){.timeChange{top:61px}}
 .shopStress{display:block;color:#ffcb78;font-size:.57em;letter-spacing:.07em;margin-bottom:4px}.stage[data-game="shop"] #task{font-size:clamp(16px,2.4vw,25px)}
+
+.stage[data-game="space"][data-playing="true"] canvas{touch-action:pan-y}.stage[data-game="aqua"]{background:#023858}
+.swimControls{position:absolute;z-index:2;inset:auto 5% 6%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:530px;margin:auto;padding:10px;border:1px solid #64def88a;border-radius:12px;background:#082a42ed;text-align:center}.swimControls p,.swimControls .meter{grid-column:1/-1;margin:0;width:100%}.swimControls p{font-weight:750}.swimControls .meter{height:20px}.swimControls button{min-height:44px;touch-action:manipulation}.swimControls button[data-active="true"]{border-color:#81e7ed;color:#b9f5ff}
+@media(max-width:590px){.swimControls{inset:auto 3% 3%;padding:7px;gap:5px}}
 </style>
 </head>
 <body>
@@ -53,7 +57,7 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <option value="">Alle Branchen</option>
 <option value="race">Auto &amp; Kart</option><option value="hotel">Hotel</option>
 <option value="food">Gastronomie</option><option value="shop">Einzelhandel</option>
-<option value="sport">Sport &amp; Freizeit</option>
+<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option>
 </select></label>
 </form>
 <p class="quiet" id="locationStatus" aria-live="polite">Demo-Orte: DE 94469 und 94315 · AT 4020 · CZ 301 00</p>
@@ -84,6 +88,12 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <button type="button" class="primary" id="kick" hidden>Schießen</button>
 </section>
 <output id="timeChange" class="timeChange" hidden></output>
+<section class="swimControls" id="swimControls" aria-label="Schwimmzüge" hidden>
+<p id="swimCue" aria-live="polite">Linker Arm</p>
+<div class="meter" aria-hidden="true"><span class="meterTarget" id="swimTarget"></span><span class="meterMarker" id="swimMarker"></span></div>
+<button type="button" class="secondary" id="swimLeft">Links</button>
+<button type="button" class="secondary" id="swimRight">Rechts</button>
+</section>
 <div id="touch" class="touch" hidden>
 <div><button type="button" data-key="ArrowLeft" aria-label="Links">←</button><button type="button" data-key="ArrowRight" aria-label="Rechts">→</button></div>
 <div><button type="button" data-key="ArrowDown" aria-label="Bremse">Bremse</button><button type="button" data-key="ArrowUp" aria-label="Boost">Boost</button></div>
@@ -179,7 +189,9 @@ const roundTiming = {
   hotel:{start:hotelDuration,bonus:laundryBonus,penalty:wrongItemPenalty},
   food:{start:30,bonus:.55,penalty:2.5},
   shop:{start:30,bonus:.75,penalty:3.5},
-  sport:{start:18,bonus:.65,penalty:3}
+  sport:{start:18,bonus:.65,penalty:3},
+  space:{start:32,bonus:.45,penalty:2.6},
+  aqua:{start:36,bonus:.38,penalty:1.8}
 };
 const raceGates = [210,440,650,860,1060,1270,1470,1690,1900,2130,2340];
 const laundryLanes = [.49,.67,.40,.25,.58,.79,.53,.35,.47,.74,.85,.57];
@@ -189,10 +201,12 @@ const games = {
   hotel:{category:'Hotel',title:'Wäschefang',headline:'WÄSCHE<br>FANG',description:'Fang Wäsche für +0,65 s. Flaschen, Schuhe und Dosen kosten 3 s. Mit jedem Punkt steigt das Tempo.',detail:'30 Sekunden Startzeit',partner:'DEMO STADTHOTEL',color:'#94d9c6',reward:'auf die nächste Direktbuchung',score:'GEFANGEN',errors:'FEHLGRIFFE'},
   food:{category:'Gastronomie',title:'Bestellstress',headline:'BESTELL<br>STRESS',description:'Serviere in der richtigen Reihenfolge. Ganze Bons bringen Zeit, Fehler und verpasste Bestellungen kosten Zeit.',detail:'30 Sekunden',partner:'DEMO CAFÉ AM MARKT',color:'#f5ab90',reward:'auf die nächste Bestellung',score:'BESTELLT',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
-  sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'}
+  sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'},
+  space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff und halte die Drohnen auf. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'DURCHGELASSEN',hint:'Links/rechts steuern · auf dem Handy ziehen'},
+  aqua:{category:'Schwimmbad & Erlebnisbad',title:'Aqua Sprint',headline:'AQUA<br>SPRINT',description:'Schwimme 100 Meter. Wechsle links und rechts und tippe, wenn die Markierung im grünen Feld ist.',detail:'100 m Kraul',partner:'DEMO ERLEBNISBAD',color:'#99eff5',reward:'auf den nächsten Eintritt',score:'METER',errors:'FEHLZÜGE',hint:'Links/rechts antippen oder die Pfeiltasten drücken'}
 };
 const demoMarkets = {
-  'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK']]},
+  'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK'],['space','DEMO ARCADE ARENA'],['aqua','DEMO ERLEBNISBAD']]},
   'DE:94315':{name:'Straubing',offers:[['race','STRAUBING KARTPARK']]},
   'AT:4020':{name:'Linz',offers:[['hotel','LINZ STADTHOTEL'],['food','LINZ STADTCAFÉ']]},
   'CZ:30100':{name:'Plzeň',offers:[['race','PLZEŇ KARTPARK'],['hotel','PLZEŇ CITY HOTEL'],['shop','PLZEŇ MARKTLADEN']]}
@@ -202,6 +216,7 @@ const menuIcons = ['☕','🍰','🍵','🧇','🧃','🥐'];
 const products = ['Schal','Tasse','Mütze','Buch','Tasche','Kerze'];
 const productIcons = ['🧣','☕','🧢','📕','👜','🕯️'];
 const arcadeGame = () => Boolean(games[mode].controls);
+const actionGame = () => mode==='space'||mode==='aqua';
 let arcadeScore = 0;
 let arcadeErrors = 0;
 let attempt = 0;
@@ -220,7 +235,7 @@ let raceBoostUntil = 0;
 let racePenaltyUntil = 0;
 let nextGate = 0;
 const arcadeRecords = {};
-for(const game of ['food','shop','sport']){
+for(const game of ['food','shop','sport','space','aqua']){
   try {
     const saved=Number(localStorage.getItem('donausprint.best.'+game));
     if(Number.isInteger(saved) && saved>0) arcadeRecords[game]=saved;
@@ -253,6 +268,16 @@ let laundryFlash = 0;
 let laundryPointer = null;
 let nextDrop = 0;
 let hotelBest = 0;
+const orbit={drones:[],bolts:[],nextWave:.2,nextShot:0,sequence:0};
+const swim={side:'left',beatAt:0,lastInput:-1,flashAt:-1};
+const spaceSky=ctx.createLinearGradient(0,0,width,height);
+spaceSky.addColorStop(0,'#1b1641');
+spaceSky.addColorStop(.58,'#101d43');
+spaceSky.addColorStop(1,'#080d21');
+const poolWater=ctx.createLinearGradient(0,0,width,height);
+poolWater.addColorStop(0,'#17698b');
+poolWater.addColorStop(.52,'#116887');
+poolWater.addColorStop(1,'#083d63');
 try {
   const saved = Number(localStorage.getItem('donausprint.hotelBest'));
   if(Number.isInteger(saved) && saved > 0) hotelBest = saved;
@@ -705,7 +730,174 @@ function stepArcade(dt){
   updateHud();
   if(remaining<=0 || arcadeScore>=90) finishRace();
 }
+function drawGameSponsor(y){
+  rect('#091b2cce',28,y,302,43);
+  rect(sponsor.color,28,y,4,43);
+  label(sponsor.name.toUpperCase(),179,y+22,Math.min(23,415/sponsor.name.length),sponsor.color);
+}
+function renderOrbit(){
+  rect(spaceSky,0,0,width,height);
+  for(let i=0;i<78;i++){
+    const x=(i*163+71)%width;
+    const y=(i*83+39+elapsed*(14+(i%3)*16))%height;
+    rect(i%4===0?'#99e7ff':'#8c93cc80',x,y,i%4===0?3:2,i%5===0?8:3);
+  }
+  ctx.beginPath();
+  ctx.arc(805,179,128,0,Math.PI*2);
+  ctx.fillStyle='#534d9460';
+  ctx.fill();
+  rect('#7becd754',28,510,width-56,2);
+  drawGameSponsor(103);
+  for(const bolt of orbit.bolts) rect('#a6ffe4',bolt.x-3,bolt.y-17,6,25);
+  for(const drone of orbit.drones){
+    const x=drone.x,y=drone.y;
+    poly('#7960be',[[x,y-25],[x+40,y+6],[x+25,y+20],[x-25,y+20],[x-40,y+6]]);
+    poly('#ff759c',[[x-24,y-5],[x+24,y-5],[x+12,y+7],[x-12,y+7]]);
+    rect('#fbd09a',x-11,y+10,22,4);
+  }
+  const x=basket;
+  poly('#4c7dea',[[x,474],[x+34,535],[x+21,529],[x-21,529],[x-34,535]]);
+  poly('#a3eef8',[[x,473],[x+15,516],[x,508],[x-15,516]]);
+  poly('#4ef7c5',[[x-9,528],[x+9,528],[x,558+(Math.floor(elapsed*15)%2)*11]]);
+}
+function stepOrbit(dt){
+  elapsed+=dt;
+  remaining=Math.max(0,remaining-dt);
+  const direction=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+  basket=Math.max(59,Math.min(width-59,basket+direction*720*dt));
+  if(elapsed>=orbit.nextShot){
+    orbit.bolts.push({x:basket,y:480});
+    orbit.nextShot=elapsed+.22;
+  }
+  if(elapsed>=orbit.nextWave && remaining>0){
+    const index=orbit.sequence++;
+    const lane=index===0?.5:laundryLanes[index%laundryLanes.length];
+    const x=width*lane;
+    orbit.drones.push({x,center:x,y:-25,phase:index*.75});
+    orbit.nextWave=elapsed+Math.max(.51,.91-arcadeScore*.012);
+  }
+  const descent=128+Math.min(162,arcadeScore*5);
+  for(const bolt of orbit.bolts) bolt.y-=680*dt;
+  const survivors=[];
+  for(const drone of orbit.drones){
+    drone.y+=descent*dt;
+    drone.x=drone.center+Math.sin(elapsed*2.7+drone.phase)*Math.min(45,arcadeScore*2);
+    const bolt=orbit.bolts.find(candidate=>Math.abs(candidate.x-drone.x)<38 && Math.abs(candidate.y-drone.y)<27);
+    if(bolt){
+      orbit.bolts.splice(orbit.bolts.indexOf(bolt),1);
+      if(remaining>0 && arcadeScore<80){
+        arcadeScore++;
+        changeTime(true);
+      }
+    } else if(drone.y>=510){
+      if(remaining>0){
+        arcadeErrors++;
+        changeTime(false);
+      }
+    } else {
+      survivors.push(drone);
+    }
+  }
+  orbit.drones=survivors;
+  orbit.bolts=orbit.bolts.filter(bolt=>bolt.y>-24);
+  updateHud();
+  if(remaining<=0 || arcadeScore>=80) finishRace();
+}
+function renderSwim(){
+  rect(poolWater,0,0,width,height);
+  rect('#9af1ed',0,114,width,9);
+  for(let lane=0;lane<5;lane++){
+    const y=188+lane*59;
+    rect('#b4fff750',28,y,width-56,3);
+    for(let x=28;x<width-42;x+=23) rect(x%2?'#fbf2bb':'#6ce0e8',x,y-4,9,10);
+  }
+  for(let i=0;i<32;i++){
+    const x=(i*113+elapsed*26)%width;
+    const y=143+(i*47)%273;
+    rect('#c3fff62e',x,y,16+(i%4)*8,2);
+  }
+  rect('#eaf9d98c',847,122,5,320);
+  drawGameSponsor(122);
+  const x=105+arcadeScore*7.33;
+  const y=277;
+  for(let i=1;i<=5;i++){
+    ctx.beginPath();
+    ctx.ellipse(x-48-i*14,y,10+i*3,5+i*2,0,0,Math.PI*2);
+    ctx.strokeStyle='#c1fff75d';
+    ctx.lineWidth=2;
+    ctx.stroke();
+  }
+  const reach=elapsed-swim.flashAt<.23?40:19;
+  const arm=swim.side==='left'?1:-1;
+  poly('#ffcb9c',[[x-8,y-8],[x+reach,y-6+arm*16],[x+reach-2,y+arm*19],[x-11,y+4]]);
+  poly('#ffd7a3',[[x-10,y+6],[x+12,y-arm*16],[x+16,y-arm*13],[x-8,y+13]]);
+  ctx.beginPath();
+  ctx.ellipse(x-9,y,27,13,0,0,Math.PI*2);
+  ctx.fillStyle='#302875';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x+19,y,12,0,Math.PI*2);
+  ctx.fillStyle='#f8b75b';
+  ctx.fill();
+  rect('#233958',x+20,y-8,5,16);
+  label('ZIEL · 100 m',844,380,23,'#e3fffc');
+}
+function strokePeriod(){
+  return Math.max(.74,1.22-arcadeScore*.005);
+}
+function strokeWindowStart(){
+  return .54+Math.min(.15,arcadeScore*.0018);
+}
+function updateSwimCue(){
+  byId('swimCue').textContent=swim.side==='left'?'Linker Arm':'Rechter Arm';
+  byId('swimLeft').dataset.active=String(swim.side==='left');
+  byId('swimRight').dataset.active=String(swim.side==='right');
+}
+function swimStroke(side){
+  if(mode!=='aqua' || state!=='race' || byId('settings').open || elapsed-swim.lastInput<.18) return;
+  swim.lastInput=elapsed;
+  const phase=(elapsed-swim.beatAt)/strokePeriod();
+  const valid=side===swim.side && phase>=strokeWindowStart() && phase<=.96;
+  if(valid){
+    arcadeScore+=4;
+    swim.side=side==='left'?'right':'left';
+    swim.flashAt=elapsed;
+    updateSwimCue();
+  } else {
+    arcadeErrors++;
+  }
+  swim.beatAt=elapsed;
+  changeTime(valid);
+  updateHud();
+  if(remaining<=0 || arcadeScore>=100) finishRace();
+}
+function stepSwim(dt){
+  elapsed+=dt;
+  remaining=Math.max(0,remaining-dt);
+  let phase=(elapsed-swim.beatAt)/strokePeriod();
+  if(phase>=1 && remaining>0){
+    swim.beatAt=elapsed;
+    arcadeErrors++;
+    changeTime(false);
+    phase=0;
+  }
+  const windowStart=strokeWindowStart();
+  byId('swimMarker').style.left=(Math.min(1,phase)*100)+'%';
+  byId('swimTarget').style.left=(windowStart*100)+'%';
+  byId('swimTarget').style.width=((.96-windowStart)*100)+'%';
+  updateHud();
+  if(remaining<=0) finishRace();
+}
+function resetActionGame(){
+  Object.assign(orbit,{drones:[],bolts:[],nextWave:.2,nextShot:0,sequence:0});
+  Object.assign(swim,{side:'left',beatAt:0,lastInput:-1,flashAt:-1});
+  arcadeScore=0;
+  arcadeErrors=0;
+  updateSwimCue();
+}
 function render(){
+  if(mode==='space'){renderOrbit();return;}
+  if(mode==='aqua'){renderSwim();return;}
   if(arcadeGame()){
     renderArcade();
     return;
@@ -735,10 +927,11 @@ function callScores(body){
 }
 
 function showDaily({day,best,rewardLimit}){
+  const goal=mode==='aqua'?'mindestens '+(rewardLimit+1)+' m':'mehr als '+rewardLimit+(mode==='space'?' Treffer':' Punkte');
   byId('bonusGoal').textContent=Number.isInteger(rewardLimit)
-    ? (mode==='race'?'Bonusmarke: unter '+formatTime(rewardLimit/1000):'Bonusmarke: mehr als '+rewardLimit+' Punkte')
+    ? (mode==='race'?'Bonusmarke: unter '+formatTime(rewardLimit/1000):'Bonusmarke: '+goal)
     : '';
-  byId('daily').textContent=best===null?'–':(mode==='race'?formatTime(best/1000):String(best));
+  byId('daily').textContent=best===null?'–':(mode==='race'?formatTime(best/1000):String(best)+(mode==='aqua'?' m':''));
   const [year,month,date]=day.split('-');
   const scope=market?.name || (marketKey==='open'?'Offene Runde':marketKey.replace(':',' '));
   byId('dailyStatus').textContent=scope+' · '+date+'.'+month+'.'+year+(best===null?' · Noch kein Ergebnis':'');
@@ -821,6 +1014,8 @@ function startRace(){
   byId('result').hidden=true;
   byId('hud').hidden=false;
   byId('touch').hidden=mode!=='race';
+  byId('swimControls').hidden=mode!=='aqua';
+  if(actionGame()) resetActionGame();
   if(arcadeGame()) startArcade();
   updateHud();
 }
@@ -830,7 +1025,7 @@ function finishRace(completed=true){
   runs++;
   byId('runs').textContent=runs;
   const score=mode==='race'?Math.round(elapsed*1000):mode==='hotel'?caught:arcadeScore;
-  const penalties=mode==='hotel'?wrongItems:arcadeGame()&&mode!=='sport'?arcadeErrors:0;
+  const penalties=mode==='hotel'?wrongItems:(arcadeGame()||actionGame())&&mode!=='sport'?arcadeErrors:0;
   if(completed) saveDaily(activeRun,score,penalties);
   if(!completed){
     byId('resultLabel').textContent='Zeit abgelaufen';
@@ -838,14 +1033,14 @@ function finishRace(completed=true){
     showResult();
     return;
   }
-  if(arcadeGame()){
+  if(arcadeGame()||actionGame()){
     const record=arcadeScore>(arcadeRecords[mode]||0);
     if(record){
       arcadeRecords[mode]=arcadeScore;
-      byId('best').textContent=String(arcadeScore);
+      byId('best').textContent=String(arcadeScore)+(mode==='aqua'?' m':'');
       try { localStorage.setItem('donausprint.best.'+mode,String(arcadeScore)); } catch {}
     }
-    const units={food:arcadeScore===1?' Bestellung':' Bestellungen',shop:' Artikel',sport:' / 10 Tore'};
+    const units={food:arcadeScore===1?' Bestellung':' Bestellungen',shop:' Artikel',sport:' / 10 Tore',space:' Treffer',aqua:' / 100 m'};
     byId('resultLabel').textContent=record?'Neuer Rekord':'Runde beendet';
     byId('finishTime').textContent=arcadeScore+units[mode];
     showResult();
@@ -878,6 +1073,7 @@ function showResult(){
   laundryPointer=null;
   byId('timeChange').hidden=true;
   byId('arcade').hidden=true;
+  byId('swimControls').hidden=true;
   byId('presented').textContent='Präsentiert von ' + sponsor.name;
   byId('result').hidden=false;
   byId('touch').hidden=true;
@@ -887,8 +1083,8 @@ function updateHud(){
   if(elapsed>=timeNoticeUntil) byId('timeChange').hidden=true;
   byId('clock').textContent=Math.ceil(remaining)+' s';
   byId('progress').value=Math.min(1,remaining / roundTiming[mode].start)*finish;
-  if(arcadeGame()){
-    byId('speed').textContent=String(arcadeScore);
+  if(arcadeGame()||actionGame()){
+    byId('speed').textContent=String(arcadeScore)+(mode==='aqua'?' m':'');
     byId('distance').textContent=mode==='sport'?attempt+' / 10':String(arcadeErrors);
     return;
   }
@@ -945,6 +1141,8 @@ function loop(timestamp){
   previous=timestamp;
   if(state==='race' && !document.hidden && !byId('settings').open && dt>0){
     if(mode==='hotel') dropLaundry(dt);
+    else if(mode==='space') stepOrbit(dt);
+    else if(mode==='aqua') stepSwim(dt);
     else if(arcadeGame()) stepArcade(dt);
     else step(dt);
   }
@@ -954,6 +1152,15 @@ function loop(timestamp){
 for(const id of ['start','restart']) byId(id).addEventListener('click',startRace);
 addEventListener('keydown',event => {
   if(state!=='race' || byId('settings').open) return;
+  if(mode==='aqua'){
+    const left=event.code==='ArrowLeft'||event.code==='KeyA';
+    const right=event.code==='ArrowRight'||event.code==='KeyD';
+    if((left||right) && !event.repeat && !event.target?.matches?.('input,select,textarea')){
+      event.preventDefault();
+      swimStroke(left?'left':'right');
+    }
+    return;
+  }
   if(arcadeGame()){
     if(event.repeat || event.target?.matches?.('input,select,textarea')) return;
     if(mode==='sport' && event.code==='Space' && (event.target===byId('kick') || !event.target?.matches?.('button'))){
@@ -988,13 +1195,13 @@ function moveBasket(event){
   basket=Math.max(59,Math.min(width-59,(event.clientX-bounds.left)/bounds.width*width));
 }
 canvas.addEventListener('pointerdown',event=>{
-  if(mode!=='hotel' || state!=='race' || laundryPointer!==null || event.pointerType==='mouse') return;
+  if((mode!=='hotel' && mode!=='space') || state!=='race' || laundryPointer!==null || (mode==='hotel' && event.pointerType==='mouse')) return;
   laundryPointer=event.pointerId;
   canvas.setPointerCapture(event.pointerId);
   moveBasket(event);
 });
 canvas.addEventListener('pointermove',event=>{
-  if(mode==='hotel' && state==='race' && event.pointerId===laundryPointer) moveBasket(event);
+  if((mode==='hotel'||mode==='space') && state==='race' && event.pointerId===laundryPointer) moveBasket(event);
 });
 for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
   canvas.addEventListener(eventName,event=>{if(event.pointerId===laundryPointer) laundryPointer=null;});
@@ -1016,6 +1223,8 @@ function selectMode(next, name){
   const hotel=mode==='hotel';
   const race=mode==='race';
   const game=games[mode];
+  if(actionGame()){elapsed=0;resetActionGame();}
+  byId('swimControls').hidden=true;
   sponsor={name:name || game.partner,color:game.color,ink:'#11101a'};
   byId('gameTag').textContent=game.category;
   byId('gameTitle').innerHTML=game.headline;
@@ -1027,14 +1236,15 @@ function selectMode(next, name){
   byId('captionDetail').textContent='· '+game.detail;
   byId('raceControls').hidden=!race;
   byId('hotelControls').hidden=!hotel;
-  byId('arcadeControls').hidden=!arcadeGame();
-  byId('arcadeControls').textContent=game.controls||'';
+  byId('arcadeControls').hidden=!arcadeGame()&&!actionGame();
+  byId('arcadeControls').textContent=game.controls||game.hint||'';
   byId('arcade').hidden=true;
   byId('clockLabel').textContent='RESTZEIT';
   byId('speedLabel').textContent=game.score||'TEMPO';
   byId('distanceLabel').textContent=game.errors||'STRECKE';
   byId('bestLabel').textContent=race?'Bestzeit':'Rekord';
   byId('best').textContent=race ? (bestTime===null ? '–' : formatTime(bestTime)) : ((hotel?hotelBest:arcadeRecords[mode])||'–');
+  if(mode==='aqua' && arcadeRecords.aqua) byId('best').textContent+=' m';
   byId('ready').hidden=false;
   byId('result').hidden=true;
   byId('hud').hidden=true;
@@ -1068,6 +1278,15 @@ function showChoices(){
 }
 byId('category').addEventListener('change',showChoices);
 byId('kick').addEventListener('click',kick);
+for(const [id,side] of [['swimLeft','left'],['swimRight','right']]){
+  const button=byId(id);
+  button.addEventListener('pointerup',event=>{
+    if(event.pointerType==='touch') swimStroke(side);
+  });
+  button.addEventListener('click',event=>{
+    if(event.pointerType!=='touch' && !event.sourceCapabilities?.firesTouchEvents) swimStroke(side);
+  });
+}
 byId('location').addEventListener('submit',event=>{
   event.preventDefault();
   const postal=byId('postal').value.replace(/\s/g,'');
