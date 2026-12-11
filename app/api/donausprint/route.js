@@ -18,6 +18,12 @@ const ranges = {
 };
 const rewardLimits = { race: 40500, hotel: 23, food: 10, shop: 17, sport: 7 };
 const bonusClock = { food: 550, shop: 400 };
+const shopOrderCheckpoints = [0, 1, 2, 4, 6, 9, 12, 16, 20];
+
+function completedShopOrders(score) {
+  if (score <= 20) return shopOrderCheckpoints.indexOf(score);
+  return (score - 20) % 5 === 0 ? 8 + (score - 20) / 5 : -1;
+}
 const tokenLifetime = 15 * 60 * 1000;
 
 function json(body, status = 200) {
@@ -177,7 +183,8 @@ export async function POST(req) {
 
   if (action === "start") {
     const payload = Buffer.from(JSON.stringify({
-      id: randomUUID(), market, game, issued: now, revision: revision === 2 ? 2 : 1,
+      id: randomUUID(), market, game, issued: now,
+      revision: game === "shop" && revision === 3 ? 3 : revision === 2 ? 2 : 1,
     })).toString("base64url");
     return json({ token: payload + "." + signature(payload, db.key).toString("base64url") });
   }
@@ -185,7 +192,9 @@ export async function POST(req) {
   const run = runData(token, db.key);
   const [minimum, maximum] = ranges[game];
   const elapsed = run ? now - run.issued : -1;
-  if (!Number.isInteger(penalties) || penalties < 0 || penalties > 90) {
+  if (!run || run.market !== market || run.game !== game ||
+      !Number.isInteger(score) || score < minimum || score > maximum ||
+      !Number.isInteger(penalties) || penalties < 0 || penalties > 90) {
     return json({ error: "invalid_result" }, 422);
   }
   let minimumDuration = 30000;
@@ -194,14 +203,16 @@ export async function POST(req) {
   if (game === "hotel" && Object.hasOwn(body, "penalties")) {
     minimumDuration = Math.max(4000, 30000 + 650 * score - 3000 * penalties);
   }
-  if (game === "food" || game === "shop") {
+  if (game === "shop" && run?.revision === 3) {
+    const orders = completedShopOrders(score);
+    if (orders < 0) return json({ error: "invalid_result" }, 422);
+    minimumDuration = score === maximum ? 3000 : Math.max(3000, 30000 + 750 * orders - 3500 * penalties);
+  } else if (game === "food" || game === "shop") {
     minimumDuration = run?.revision === 2
       ? Math.max(3000, 30000 + bonusClock[game] * score - 2500 * penalties)
       : Math.max(4000, 30000 - 1000 * penalties);
   }
-  if (!run || run.market !== market || run.game !== game ||
-      !Number.isInteger(score) || score < minimum || score > maximum ||
-      elapsed > tokenLifetime || elapsed + 1000 < minimumDuration) {
+  if (elapsed > tokenLifetime || elapsed + 1000 < minimumDuration) {
     return json({ error: "invalid_result" }, 422);
   }
   // Attribute a round that crosses midnight to the day it was completed locally.
@@ -215,7 +226,7 @@ export async function POST(req) {
     });
     if (!result.ok) throw new Error("score insert failed: " + result.status);
     const inserted = await result.json();
-    const reward = inserted[0]?.run_id === run.id && run.revision === 2 && qualifies(game, score)
+    const reward = inserted[0]?.run_id === run.id && run.revision >= 2 && qualifies(game, score)
       ? rewardTicket(run, score, now, db.key)
       : undefined;
     return await leader(db, market, game, day, reward);
