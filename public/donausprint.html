@@ -41,6 +41,8 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 .stage[data-game="space"][data-playing="true"] canvas{touch-action:pan-y}.stage[data-game="aqua"]{background:#023858}
 .swimControls{position:absolute;z-index:2;inset:auto 5% 6%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-width:530px;margin:auto;padding:10px;border:1px solid #64def88a;border-radius:12px;background:#082a42ed;text-align:center}.swimControls p,.swimControls progress{grid-column:1/-1;margin:0;width:100%}.swimControls p{font-weight:750}.swimControls progress{height:6px}.swimControls button{min-height:58px;font-size:clamp(16px,3vw,24px);touch-action:none}.swimControls button[data-active="true"]{border-color:#81e7ed;color:#b9f5ff;background:#155368}.swimControls button:active{background:#237186}
 @media(max-width:590px){.swimControls{inset:auto 3% 3%;padding:7px;gap:5px}}
+
+.traffic{display:flex;flex-wrap:wrap;gap:6px 17px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.traffic strong{color:var(--ink)}.traffic span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -60,6 +62,10 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option>
 </select></label>
 </form>
+<div class="traffic" aria-label="Besucherzähler" title="Seit Start des Zählers. Aufrufe zählen jedes Neuladen, Besucher werden pro Browser gezählt.">
+<span><strong id="trafficVisitors">–</strong> Besucher (Browser)</span>
+<span><strong id="trafficViews">–</strong> Seitenaufrufe</span>
+</div>
 <p class="quiet" id="locationStatus" aria-live="polite">Demo-Orte: DE 94469 und 94315 · AT 4020 · CZ 301 00</p>
 <div class="choices" id="choices" aria-label="Spiel wählen">
 <button class="secondary compact" type="button" data-mode="race" aria-pressed="true">Auto & Kart · Donausprint</button>
@@ -202,7 +208,7 @@ const games = {
   food:{category:'Gastronomie',title:'Bestellstress',headline:'BESTELL<br>STRESS',description:'Serviere in der richtigen Reihenfolge. Ganze Bons bringen Zeit, Fehler und verpasste Bestellungen kosten Zeit.',detail:'30 Sekunden',partner:'DEMO CAFÉ AM MARKT',color:'#f5ab90',reward:'auf die nächste Bestellung',score:'BESTELLT',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'},
-  space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff und halte die Drohnen auf. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'DURCHGELASSEN',hint:'Links/rechts steuern · auf dem Handy ziehen'},
+  space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff, stoppe die immer schnelleren Drohnen und weiche ihren Schüssen aus. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'VERLUSTE',hint:'Links/rechts steuern · auf dem Handy ziehen'},
   aqua:{category:'Schwimmbad & Erlebnisbad',title:'Aqua Sprint',headline:'AQUA<br>SPRINT',description:'Klicke oder tippe links und rechts im Wechsel. Jeder gültige Zug bringt 4 Meter. Die schnellste Zeit über 100 Meter gewinnt.',detail:'100 m Kraul',partner:'DEMO ERLEBNISBAD',color:'#99eff5',reward:'auf den nächsten Eintritt',score:'METER',errors:'RESTZEIT',hint:'Zwei Tasten für die Daumen · am PC Maustasten im Becken oder Pfeiltasten'}
 };
 const demoMarkets = {
@@ -268,7 +274,7 @@ let laundryFlash = 0;
 let laundryPointer = null;
 let nextDrop = 0;
 let hotelBest = 0;
-const orbit={drones:[],bolts:[],nextWave:.2,nextShot:0,sequence:0};
+const orbit={drones:[],bolts:[],enemyBolts:[],nextWave:.2,nextShot:0,sequence:0,shieldUntil:0};
 const swim={side:'left',startedAt:null,lastStrokeAt:-Infinity,flashAt:-1,finishMs:null};
 let swimBestMs=null;
 try {
@@ -754,13 +760,31 @@ function renderOrbit(){
   rect('#7becd754',28,510,width-56,2);
   drawGameSponsor(103);
   for(const bolt of orbit.bolts) rect('#a6ffe4',bolt.x-3,bolt.y-17,6,25);
+  for(const bolt of orbit.enemyBolts){
+    rect('#ffedb9',bolt.x-4,bolt.y-8,8,15);
+    rect('#ff5878',bolt.x-6,bolt.y-14,12,7);
+  }
   for(const drone of orbit.drones){
     const x=drone.x,y=drone.y;
+    if(drone.fireAt!==null && drone.fireAt-elapsed<=.55){
+      ctx.beginPath();
+      ctx.arc(x,y,48,0,Math.PI*2);
+      ctx.strokeStyle='#ffae71';
+      ctx.lineWidth=4;
+      ctx.stroke();
+    }
     poly('#7960be',[[x,y-25],[x+40,y+6],[x+25,y+20],[x-25,y+20],[x-40,y+6]]);
     poly('#ff759c',[[x-24,y-5],[x+24,y-5],[x+12,y+7],[x-12,y+7]]);
     rect('#fbd09a',x-11,y+10,22,4);
   }
   const x=basket;
+  if(elapsed<orbit.shieldUntil){
+    ctx.beginPath();
+    ctx.arc(x,517,44,0,Math.PI*2);
+    ctx.strokeStyle='#ffb18e';
+    ctx.lineWidth=4;
+    ctx.stroke();
+  }
   poly('#4c7dea',[[x,474],[x+34,535],[x+21,529],[x-21,529],[x-34,535]]);
   poly('#a3eef8',[[x,473],[x+15,516],[x,508],[x-15,516]]);
   poly('#4ef7c5',[[x-9,528],[x+9,528],[x,558+(Math.floor(elapsed*15)%2)*11]]);
@@ -778,10 +802,12 @@ function stepOrbit(dt){
     const index=orbit.sequence++;
     const lane=index===0?.5:laundryLanes[index%laundryLanes.length];
     const x=width*lane;
-    orbit.drones.push({x,center:x,y:-25,phase:index*.75});
-    orbit.nextWave=elapsed+Math.max(.51,.91-arcadeScore*.012);
+    const fireEvery=arcadeScore>=13?2:3;
+    const fires=index>=2 && (index-2)%fireEvery===0;
+    orbit.drones.push({x,center:x,y:-25,phase:index*.75,fireAt:fires?elapsed+1.15:null});
+    orbit.nextWave=elapsed+Math.max(.43,.98-arcadeScore*.013-elapsed*.006);
   }
-  const descent=128+Math.min(162,arcadeScore*5);
+  const descent=123+Math.min(214,arcadeScore*5.7+elapsed*2.35);
   for(const bolt of orbit.bolts) bolt.y-=680*dt;
   const survivors=[];
   for(const drone of orbit.drones){
@@ -800,10 +826,30 @@ function stepOrbit(dt){
         changeTime(false);
       }
     } else {
+      if(drone.fireAt!==null && elapsed>=drone.fireAt){
+        const speed=250+Math.min(125,arcadeScore*4);
+        const travel=Math.max(.35,(510-drone.y)/speed);
+        const drift=Math.max(-172,Math.min(172,(basket-drone.x)/travel*.66));
+        orbit.enemyBolts.push({x:drone.x,y:drone.y+15,drift,speed});
+        drone.fireAt=null;
+      }
       survivors.push(drone);
     }
   }
   orbit.drones=survivors;
+  orbit.enemyBolts=orbit.enemyBolts.filter(bolt=>{
+    bolt.x+=bolt.drift*dt;
+    bolt.y+=bolt.speed*dt;
+    if(Math.abs(bolt.y-514)<23 && Math.abs(bolt.x-basket)<28){
+      if(remaining>0 && elapsed>=orbit.shieldUntil){
+        arcadeErrors++;
+        changeTime(false);
+        orbit.shieldUntil=elapsed+.85;
+      }
+      return false;
+    }
+    return bolt.y<height+20 && bolt.x>-15 && bolt.x<width+15;
+  });
   orbit.bolts=orbit.bolts.filter(bolt=>bolt.y>-24);
   updateHud();
   if(remaining<=0 || arcadeScore>=80) finishRace();
@@ -876,7 +922,7 @@ function stepSwim(dt){
   if(remaining<=0) finishRace();
 }
 function resetActionGame(){
-  Object.assign(orbit,{drones:[],bolts:[],nextWave:.2,nextShot:0,sequence:0});
+  Object.assign(orbit,{drones:[],bolts:[],enemyBolts:[],nextWave:.2,nextShot:0,sequence:0,shieldUntil:0});
   Object.assign(swim,{side:'left',startedAt:null,lastStrokeAt:-Infinity,flashAt:-1,finishMs:null});
   arcadeScore=0;
   arcadeErrors=0;
@@ -1358,6 +1404,51 @@ byId('offer').addEventListener('click',() => {
 document.querySelectorAll('[data-close]').forEach(button => {
   button.addEventListener('click',() => byId(button.dataset.close).close());
 });
+function storedVisitor(){
+  try {
+    const key='donausprint.visitor';
+    const existing=localStorage.getItem(key);
+    if(existing && /^[0-9a-f-]{36}$/i.test(existing)) return existing;
+    const visitor=crypto.randomUUID();
+    localStorage.setItem(key,visitor);
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+async function loadTraffic(){
+  if(!globalThis.crypto?.randomUUID) return;
+  const loadId=crypto.randomUUID();
+  let visitorId;
+  try {
+    visitorId=navigator.locks ? await navigator.locks.request('donausprint.visitor',storedVisitor) : storedVisitor();
+  } catch {
+    visitorId=storedVisitor();
+  }
+  const endpoint='/api/donausprint/traffic';
+  const display=({visitors,views})=>{
+    if(Number.isFinite(visitors)) byId('trafficVisitors').textContent=visitors.toLocaleString('de-DE');
+    if(Number.isFinite(views)) byId('trafficViews').textContent=views.toLocaleString('de-DE');
+  };
+  for(let attempt=0;attempt<2;attempt++){
+    try {
+      const result=await fetch(endpoint,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({loadId,visitorId}),signal:AbortSignal.timeout(8500)
+      });
+      if(result.ok){
+        display(await result.json());
+        return;
+      }
+      if(result.status<500) break;
+    } catch {}
+  }
+  try {
+    const result=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(8500)});
+    if(result.ok) display(await result.json());
+  } catch {}
+}
+loadTraffic();
 const params=new URLSearchParams(location.search);
 const presetCountry=params.get('land');
 const presetPostal=params.get('plz');
