@@ -117,7 +117,7 @@ export async function POST(req) {
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
-  const { market, game, action, score, token } = body || {};
+  const { market, game, action, score, token, penalties = 0 } = body || {};
   if (!validContext(market, game)) return json({ error: "invalid_context" }, 400);
   const db = database();
   if (!db) return json({ error: "unavailable" }, 503);
@@ -133,7 +133,18 @@ export async function POST(req) {
   const run = runData(token, db.key);
   const [minimum, maximum] = ranges[game];
   const elapsed = run ? now - run.issued : -1;
-  const minimumDuration = game === "race" ? score : game === "sport" ? 3500 : 30000;
+  if (!Number.isInteger(penalties) || penalties < 0 || penalties > 90) {
+    return json({ error: "invalid_result" }, 422);
+  }
+  let minimumDuration = 30000;
+  if (game === "race") minimumDuration = score;
+  if (game === "sport") minimumDuration = 3500;
+  if (game === "hotel" && Object.hasOwn(body, "penalties")) {
+    minimumDuration = Math.max(4000, 30000 + 650 * score - 3000 * penalties);
+  }
+  if (game === "food" || game === "shop") {
+    minimumDuration = Math.max(4000, 30000 - 1000 * penalties);
+  }
   if (!run || run.market !== market || run.game !== game ||
       !Number.isInteger(score) || score < minimum || score > maximum ||
       elapsed > tokenLifetime || elapsed + 1000 < minimumDuration) {
