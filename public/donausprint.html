@@ -25,11 +25,17 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 
 .discovery{padding:18px 19px;background:linear-gradient(145deg,#22202d,#181923 66%)}.discovery form{gap:10px 12px}.discovery select,.discovery input,.discovery .primary{min-height:44px}.discovery h1{letter-spacing:-.03em}.discovery .choices button{min-height:44px;text-align:left}.caption{min-height:48px}.caption .penalty{color:#ffaaa1}
 .stage[data-game="hotel"][data-playing="true"] canvas{touch-action:pan-y}.stage[data-game="hotel"][data-playing="true"] .touch{justify-content:center}
-.arcade[data-scatter="true"]{inset:16% 3% 4%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);align-content:stretch;gap:6px;padding:10px 12px 12px;background:linear-gradient(180deg,#161522fa,#161522c9)}.arcade[data-scatter="true"] .arcadeButtons{width:100%;height:100%;min-height:132px;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px}.arcadeButtons .itemSlot{display:grid;min-width:0;min-height:0;align-items:var(--align);justify-items:var(--justify)}.arcadeButtons .itemSlot button{width:min(88%,160px);min-width:44px;min-height:48px;display:grid;justify-items:center;align-content:center;line-height:1.15;touch-action:manipulation}.arcadeButtons .itemSlot button:active{background:#5b4663}.arcadeButtons .productIcon{line-height:1.2}.arcade #feedback:empty::before{content:'\00a0'}.arcade[data-scatter="true"] #feedback{min-height:1.5em}
+.arcade[data-scatter="true"]{inset:16% 3% 4%;display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:stretch;gap:6px;padding:10px 12px 12px;background:linear-gradient(180deg,#161522fa,#161522c9)}.arcade[data-scatter="true"] .arcadeButtons{width:100%;height:100%;min-height:132px;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px}.arcadeButtons .itemSlot{display:grid;min-width:0;min-height:0;align-items:var(--align);justify-items:var(--justify)}.arcadeButtons .itemSlot button{width:min(88%,160px);min-width:44px;min-height:48px;display:grid;justify-items:center;align-content:center;line-height:1.15;touch-action:manipulation}.arcadeButtons .itemSlot button:active{background:#5b4663}.arcadeButtons .productIcon{line-height:1.2}.arcade #taskProgress{grid-column:auto;width:100%;margin:0}.arcade #feedback:empty::before{content:'\00a0'}.arcade[data-scatter="true"] #feedback{min-height:1.5em}
 @media(max-width:590px){
   .discovery{padding:12px}.discovery form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.discovery select,.discovery input{width:100%;min-width:0;font-size:16px}.discovery .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.discovery .choices button{overflow-wrap:anywhere}
   .stage{min-height:274px}.stage[data-game="food"],.stage[data-game="shop"]{min-height:345px}.arcade[data-scatter="true"]{inset:19% 2% 3%;padding:8px;gap:5px}.arcade[data-scatter="true"] .arcadeButtons{gap:5px}.arcadeButtons .itemSlot button{font-size:12px;min-height:50px;padding:5px 3px}.touch button{width:52px;height:48px}
 }
+
+.timeChange{position:absolute;z-index:2;top:78px;left:50%;transform:translateX(-50%);padding:3px 9px;border-radius:20px;background:#1a2030ed;color:#b1ffcf;font-weight:800;pointer-events:none}.timeChange[data-negative="true"]{color:#ffb1a1}
+#reward{margin:8px auto 10px;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:12px;width:min(100%,395px);padding:8px;background:#191a26;border:1px solid #827055;border-radius:10px;text-align:left;text-shadow:none}
+#reward img{display:block;width:104px;height:104px;background:white;border-radius:4px}#reward strong{display:block;color:#ffda8f;line-height:1.2}#reward small{display:block;color:#dad2be;margin:5px 0}#reward a{color:#ffdfaa;font-size:13px;font-weight:700}
+.stage[data-reward="true"]{min-height:352px}.stage[data-reward="true"] #result h2{font-size:clamp(23px,4.7vw,46px)}
+@media(max-width:590px){.timeChange{top:61px}}
 </style>
 </head>
 <body>
@@ -69,12 +75,14 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <span class="tag" id="arcadePartner"></span>
 <h2 id="task"></h2>
 <p id="feedback" aria-live="polite"></p>
+<progress id="taskProgress" class="progress" aria-label="Zeit für die aktuelle Aufgabe" hidden></progress>
 <div id="arcadeButtons" class="arcadeButtons"></div>
 <div class="meter" id="meter" aria-hidden="true" hidden>
 <span class="meterTarget" id="meterTarget"></span><span class="meterMarker" id="meterMarker"></span>
 </div>
 <button type="button" class="primary" id="kick" hidden>Schießen</button>
 </section>
+<output id="timeChange" class="timeChange" hidden></output>
 <div id="touch" class="touch" hidden>
 <div><button type="button" data-key="ArrowLeft" aria-label="Links">←</button><button type="button" data-key="ArrowRight" aria-label="Rechts">→</button></div>
 <div><button type="button" data-key="ArrowDown" aria-label="Bremse">Bremse</button><button type="button" data-key="ArrowUp" aria-label="Boost">Boost</button></div>
@@ -90,6 +98,10 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <div class="tag" id="resultLabel">Ziel erreicht</div>
 <h2 id="finishTime"></h2>
 <p id="presented"></p>
+<div id="reward" hidden>
+<img id="rewardQr" width="104" height="104" alt="QR-Code zum Demo-Rabatt">
+<div><strong>Hut ab! Respekt – Belohnung verdient.</strong><small>10 % · Demo-Gutschein</small><a id="rewardLink">Gutschein öffnen</a></div>
+</div>
 <div class="actions"><button type="button" class="primary" id="restart">Nochmal fahren</button><button type="button" class="secondary" id="offer">So funktioniert die Aktion</button></div>
 </section></div>
 </div>
@@ -104,6 +116,7 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <section class="box card" aria-label="Tagesrekord">
 <div class="row"><h2>Tagesrekord</h2><output class="record" id="daily">–</output></div>
 <p id="dailyStatus" role="status">Lädt …</p>
+<p id="bonusGoal"></p>
 </section>
 <section class="box card">
 <div class="row"><h2 id="bestLabel">Bestzeit</h2><output class="record" id="best">–</output></div>
@@ -160,14 +173,22 @@ const hotelDuration = 30;
 const laundryBonus = .65;
 const wrongItemPenalty = 3;
 const hotelScoreLimit = 50;
+const roundTiming = {
+  race:{start:46,bonus:.65,penalty:3},
+  hotel:{start:hotelDuration,bonus:laundryBonus,penalty:wrongItemPenalty},
+  food:{start:30,bonus:.55,penalty:2.5},
+  shop:{start:30,bonus:.4,penalty:2.5},
+  sport:{start:18,bonus:.65,penalty:3}
+};
+const raceGates = [210,440,650,860,1060,1270,1470,1690,1900,2130,2340];
 const laundryLanes = [.49,.67,.40,.25,.58,.79,.53,.35,.47,.74,.85,.57];
 const junkTypes = ['bottle','shoe','can'];
 const games = {
-  race:{category:'Auto & Kart',title:'Donausprint',headline:'DONAU<br>SPRINT',description:'2,4 km gegen die Uhr. Halte die Ideallinie.',detail:'2,4 km',partner:'PITSTOP DONAU',color:'#ffcb78',reward:'auf die ausgewählte Partnerleistung'},
+  race:{category:'Auto & Kart',title:'Donausprint',headline:'DONAU<br>SPRINT',description:'Sammle Zeitboni auf der Ideallinie und weiche den Pylonen aus. Erreiche das Ziel vor Ablauf der Zeit.',detail:'2,4 km',partner:'PITSTOP DONAU',color:'#ffcb78',reward:'auf die ausgewählte Partnerleistung'},
   hotel:{category:'Hotel',title:'Wäschefang',headline:'WÄSCHE<br>FANG',description:'Fang Wäsche für +0,65 s. Flaschen, Schuhe und Dosen kosten 3 s. Mit jedem Punkt steigt das Tempo.',detail:'30 Sekunden Startzeit',partner:'DEMO STADTHOTEL',color:'#94d9c6',reward:'auf die nächste Direktbuchung',score:'GEFANGEN',errors:'FEHLGRIFFE'},
-  food:{category:'Gastronomie',title:'Bestellstress',headline:'BESTELL<br>STRESS',description:'Finde die Speisen und Getränke auf dem Bestellbon und tippe sie in der richtigen Reihenfolge an.',detail:'30 Sekunden',partner:'DEMO CAFÉ AM MARKT',color:'#f5ab90',reward:'auf die nächste Bestellung',score:'BESTELLT',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
-  shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Finde den angezeigten Artikel im Regal und scanne ihn.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
-  sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Schieße, sobald die Markierung den grünen Bereich erreicht.',detail:'10 Schüsse · max. 30 Sek.',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'}
+  food:{category:'Gastronomie',title:'Bestellstress',headline:'BESTELL<br>STRESS',description:'Serviere in der richtigen Reihenfolge. Ganze Bons bringen Zeit, Fehler und verpasste Bestellungen kosten Zeit.',detail:'30 Sekunden',partner:'DEMO CAFÉ AM MARKT',color:'#f5ab90',reward:'auf die nächste Bestellung',score:'BESTELLT',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
+  shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne den richtigen Artikel für einen Zeitbonus. Falsche oder zu späte Scans kosten Zeit.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
+  sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'}
 };
 const demoMarkets = {
   'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK']]},
@@ -190,6 +211,12 @@ let orderCursor = 0;
 let arcadeMarker = 0;
 let targetCenter = .5;
 let nextShotAt = 0;
+let taskDeadline = 0;
+let remaining = 0;
+let timeNoticeUntil = 0;
+let raceBoostUntil = 0;
+let racePenaltyUntil = 0;
+let nextGate = 0;
 const arcadeRecords = {};
 for(const game of ['food','shop','sport']){
   try {
@@ -218,7 +245,7 @@ let basket = width / 2;
 let falling = [];
 let caught = 0;
 let wrongItems = 0;
-let laundryRemaining = hotelDuration;
+
 let laundryDropped = 0;
 let laundryFlash = 0;
 let laundryPointer = null;
@@ -310,6 +337,10 @@ function drawRoad(){
     if(band){
       stripe(far,near,-.346,-.322,'#d7c3c0');
       stripe(far,near,.322,.346,'#d7c3c0');
+    }
+    const gate=raceGates.find(meter=>meter-position>=z && meter-position<z+4);
+    if(gate!==undefined){
+      stripe(far,near,-.67,.67,'#82f5ca');
     }
     const finishZ = finish-position;
     if(z<=finishZ && z+4>finishZ){
@@ -446,11 +477,11 @@ function dropLaundry(dt){
   const left=keys.has('ArrowLeft')||keys.has('KeyA');
   const right=keys.has('ArrowRight')||keys.has('KeyD');
   basket=Math.max(59,Math.min(width-59,basket+(Number(right)-Number(left))*720*dt));
-  laundryRemaining=Math.max(0,laundryRemaining-dt);
+  remaining=Math.max(0,remaining-dt);
   laundryFlash*=Math.max(0,1-dt*3);
   const fallSpeed=260+Math.min(300,caught*12);
   nextDrop-=dt;
-  if(nextDrop<=0 && laundryRemaining>(511+28)/fallSpeed){
+  if(nextDrop<=0 && remaining>(511+28)/fallSpeed){
     const index=laundryDropped++;
     const junk=index>2 && (index%5===3 || (caught>=8 && index%7===5));
     const lane=laundryLanes[index%laundryLanes.length];
@@ -465,20 +496,20 @@ function dropLaundry(dt){
   falling=falling.filter(item=>{
     item.y+=fallSpeed*dt;
     if(item.y<511) return true;
-    if(laundryRemaining<=0 || Math.abs(item.x-basket)>=61) return false;
+    if(remaining<=0 || Math.abs(item.x-basket)>=61) return false;
     if(item.kind){
       wrongItems++;
-      laundryRemaining=Math.max(0,laundryRemaining-wrongItemPenalty);
+      changeTime(false);
       laundryFlash=-1;
     } else if(caught<hotelScoreLimit){
       caught++;
-      laundryRemaining+=laundryBonus;
+      changeTime(true);
       laundryFlash=1;
     }
     return false;
   });
   updateHud();
-  if(laundryRemaining<=0) finishRace();
+  if(remaining<=0) finishRace();
 }
 function renderArcade(){
   const palettes={
@@ -506,15 +537,23 @@ function arcadeTask(){
   const food=mode==='food';
   const items=food?menus:products;
   const icons=food?menuIcons:productIcons;
+  taskDeadline=elapsed+(food?Math.max(3.2,8-arcadeScore*.26):Math.max(1.25,4.7-arcadeScore*.17));
   if(food){
     const first=Math.floor(Math.random()*menus.length);
-    order=[first,(first+1+Math.floor(Math.random()*(menus.length-1)))%menus.length];
+    order=[first];
+    const length=arcadeScore>=9?4:arcadeScore>=4?3:2;
+    while(order.length<length){
+      const offset=1+Math.floor(Math.random()*(menus.length-1));
+      order.push((order[order.length-1]+offset)%menus.length);
+    }
     orderCursor=0;
     byId('task').textContent='Bestellbon · '+order.map(index=>menus[index]).join(' → ');
   } else {
     targetIndex=(targetIndex+1+Math.floor(Math.random()*(products.length-1)))%products.length;
     byId('task').textContent='Scanne den Artikel: '+products[targetIndex];
   }
+  byId('taskProgress').max=taskDeadline-elapsed;
+  byId('taskProgress').value=taskDeadline-elapsed;
   itemOrder=items.map((_,index)=>index);
   for(let index=itemOrder.length-1;index>0;index--){
     const next=Math.floor(Math.random()*(index+1));
@@ -544,6 +583,7 @@ function startArcade(){
   byId('arcade').hidden=false;
   byId('arcade').dataset.scatter=String(!sport);
   byId('feedback').textContent='';
+  byId('taskProgress').hidden=sport;
   byId('meter').hidden=!sport;
   byId('kick').hidden=!sport;
   const length=mode==='food'?menus.length:products.length;
@@ -571,18 +611,19 @@ function chooseItem(index){
   const expected=food?order[orderCursor]:targetIndex;
   if(index!==expected){
     arcadeErrors++;
-    elapsed=Math.min(30,elapsed+1);
-    byId('feedback').textContent='Falsch · eine Sekunde Abzug.';
+    changeTime(false);
+    byId('feedback').textContent='Falsch · erneuter Versuch.';
     updateHud();
-    if(elapsed>=30) finishRace();
+    if(remaining<=0) finishRace();
     return;
   }
-  if(food && orderCursor===0){
-    orderCursor=1;
-    byId('feedback').textContent=menus[order[0]]+' erfasst. Jetzt '+menus[order[1]]+'.';
+  if(food && orderCursor+1<order.length){
+    orderCursor++;
+    byId('feedback').textContent='Erfasst. Jetzt '+menus[order[orderCursor]]+'.';
     return;
   }
   arcadeScore++;
+  changeTime(true);
   attempt++;
   byId('feedback').textContent=food?'Bestellung fertig!':'Artikel gescannt!';
   arcadeTask();
@@ -590,12 +631,13 @@ function chooseItem(index){
 }
 function kick(){
   if(mode!=='sport' || state!=='race' || byId('settings').open || elapsed<nextShotAt) return;
-  const goal=Math.abs(arcadeMarker-targetCenter)<=.085;
+  const goal=Math.abs(arcadeMarker-targetCenter)<=goalHalfWidth();
   if(goal) arcadeScore++;
+  changeTime(goal);
   attempt++;
-  nextShotAt=elapsed+.42;
+  nextShotAt=elapsed+.58;
   byId('feedback').textContent=goal?'Tor!':'Daneben!';
-  if(attempt===10){
+  if(attempt===10 || remaining<=0){
     updateHud();
     finishRace();
     return;
@@ -603,16 +645,40 @@ function kick(){
   targetCenter=.2+((attempt*13)%31)/50;
   updateHud();
 }
+function goalHalfWidth(){
+  return Math.max(.074,.136-arcadeScore*.008);
+}
+function changeTime(positive){
+  const rules=roundTiming[mode];
+  remaining=Math.max(0,remaining+(positive?rules.bonus:-rules.penalty));
+  const amount=positive?rules.bonus:rules.penalty;
+  const notice=byId('timeChange');
+  notice.textContent=(positive?'+':'−')+String(amount).replace('.',',')+' s';
+  notice.dataset.negative=String(!positive);
+  notice.hidden=mode==='hotel';
+  timeNoticeUntil=elapsed+.85;
+}
 function stepArcade(dt){
-  elapsed=Math.min(30,elapsed+dt);
+  elapsed+=dt;
+  remaining=Math.max(0,remaining-dt);
   if(mode==='sport'){
-    arcadeMarker=(1-Math.cos(elapsed*(5+attempt*.26)))/2;
+    const half=goalHalfWidth();
+    arcadeMarker=(1-Math.cos(elapsed*(5+arcadeScore*.36)))/2;
     byId('meterMarker').style.left=(arcadeMarker*100)+'%';
-    byId('meterTarget').style.left=((targetCenter-.085)*100)+'%';
-    byId('meterTarget').style.width='17%';
+    byId('meterTarget').style.left=((targetCenter-half)*100)+'%';
+    byId('meterTarget').style.width=(half*200)+'%';
+  } else {
+    if(elapsed>=taskDeadline && remaining>0){
+      arcadeErrors++;
+      changeTime(false);
+      attempt++;
+      byId('feedback').textContent='Zu langsam · neue Aufgabe.';
+      if(remaining>0) arcadeTask();
+    }
+    byId('taskProgress').value=Math.max(0,taskDeadline-elapsed);
   }
   updateHud();
-  if(elapsed>=30) finishRace();
+  if(remaining<=0 || arcadeScore>=90) finishRace();
 }
 function render(){
   if(arcadeGame()){
@@ -643,7 +709,10 @@ function callScores(body){
   });
 }
 
-function showDaily({day,best}){
+function showDaily({day,best,rewardLimit}){
+  byId('bonusGoal').textContent=Number.isInteger(rewardLimit)
+    ? (mode==='race'?'Bonusmarke: unter '+formatTime(rewardLimit/1000):'Bonusmarke: mehr als '+rewardLimit+' Punkte')
+    : '';
   byId('daily').textContent=best===null?'–':(mode==='race'?formatTime(best/1000):String(best));
   const [year,month,date]=day.split('-');
   const scope=market?.name || (marketKey==='open'?'Offene Runde':marketKey.replace(':',' '));
@@ -672,15 +741,32 @@ async function saveDaily(run,score,penalties){
   if(!token) return;
   const context={...run.context,action:'finish',token,score,penalties};
   try {
-    await callScores(context);
-    if(run===activeRun) refreshDaily();
+    const result=await callScores(context);
+    if(run===activeRun){
+      if(result.reward) showReward(result.reward);
+      refreshDaily();
+    }
   } catch {
     if(run===activeRun) byId('dailyStatus').textContent='Ergebnis konnte nicht online gespeichert werden.';
   }
 }
 
+function hideReward(){
+  byId('reward').hidden=true;
+  byId('rewardQr').removeAttribute('src');
+  byId('rewardLink').removeAttribute('href');
+  stage.dataset.reward='false';
+}
+function showReward(ticket){
+  const link=scoresUrl+'?'+new URLSearchParams({ticket});
+  byId('rewardQr').src=link+'&format=qr';
+  byId('rewardLink').href=link;
+  byId('reward').hidden=false;
+  stage.dataset.reward='true';
+}
 function startRace(){
-  const context={market:marketKey,game:mode};
+  hideReward();
+  const context={market:marketKey,game:mode,revision:2};
   const token=callScores({...context,action:'start'}).then(result=>result.token).catch(()=>null);
   activeRun={context,token};
   keys.clear();
@@ -694,7 +780,12 @@ function startRace(){
   falling=[];
   caught=0;
   wrongItems=0;
-  laundryRemaining=hotelDuration;
+  remaining=roundTiming[mode].start;
+  nextGate=0;
+  raceBoostUntil=0;
+  racePenaltyUntil=0;
+  timeNoticeUntil=0;
+  byId('timeChange').hidden=true;
   laundryDropped=0;
   laundryFlash=0;
   laundryPointer=null;
@@ -708,14 +799,20 @@ function startRace(){
   if(arcadeGame()) startArcade();
   updateHud();
 }
-function finishRace(){
+function finishRace(completed=true){
   state='result';
   keys.clear();
   runs++;
   byId('runs').textContent=runs;
   const score=mode==='race'?Math.round(elapsed*1000):mode==='hotel'?caught:arcadeScore;
   const penalties=mode==='hotel'?wrongItems:arcadeGame()&&mode!=='sport'?arcadeErrors:0;
-  saveDaily(activeRun,score,penalties);
+  if(completed) saveDaily(activeRun,score,penalties);
+  if(!completed){
+    byId('resultLabel').textContent='Zeit abgelaufen';
+    byId('finishTime').textContent=(position/1000).toFixed(1)+' / 2,4 km';
+    showResult();
+    return;
+  }
   if(arcadeGame()){
     const record=arcadeScore>(arcadeRecords[mode]||0);
     if(record){
@@ -754,6 +851,7 @@ function finishRace(){
 function showResult(){
   stage.dataset.playing='false';
   laundryPointer=null;
+  byId('timeChange').hidden=true;
   byId('arcade').hidden=true;
   byId('presented').textContent='Präsentiert von ' + sponsor.name;
   byId('result').hidden=false;
@@ -761,24 +859,21 @@ function showResult(){
   byId('restart').focus({preventScroll:true});
 }
 function updateHud(){
+  if(elapsed>=timeNoticeUntil) byId('timeChange').hidden=true;
+  byId('clock').textContent=Math.ceil(remaining)+' s';
+  byId('progress').value=Math.min(1,remaining / roundTiming[mode].start)*finish;
   if(arcadeGame()){
-    byId('clock').textContent=Math.ceil(30-elapsed)+' s';
     byId('speed').textContent=String(arcadeScore);
     byId('distance').textContent=mode==='sport'?attempt+' / 10':String(arcadeErrors);
-    byId('progress').value=elapsed / 30 * finish;
     return;
   }
   if(mode==='hotel'){
-    byId('clock').textContent=Math.ceil(laundryRemaining)+' s';
     byId('speed').textContent=String(caught);
     byId('distance').textContent=String(wrongItems);
-    byId('progress').value=Math.min(1,laundryRemaining / hotelDuration) * finish;
     return;
   }
-  byId('clock').textContent=formatTime(elapsed);
   byId('speed').textContent=Math.round(velocity*3.6)+' km/h';
   byId('distance').textContent=(position/1000).toFixed(1)+' / 2.4 km';
-  byId('progress').value=position;
 }
 function step(dt){
   const left=keys.has('ArrowLeft')||keys.has('KeyA');
@@ -787,22 +882,38 @@ function step(dt){
   const boost=keys.has('ArrowUp')||keys.has('KeyW');
   const curve = (roadBend(position+6)-roadBend(position))/6;
   steer=Math.min(1.13,Math.max(-1.13,steer+(Number(right)-Number(left))*1.36*dt - curve*(velocity/74)*dt));
-  const target=Math.abs(steer)>.92 ? 30 : brake ? 34 : boost ? 90 : 68;
+  const target=Math.abs(steer)>.92 ? 30 : brake ? 34 : boost||elapsed<raceBoostUntil ? 90 : 68;
   velocity+=(target-velocity)*Math.min(1,dt*1.28);
   const next=position+velocity*dt;
   for(const pylon of pylons){
     if(pylon.z>position && pylon.z<=next && Math.abs(steer-pylon.x)<.14){
       velocity*=.60;
       hitFlash=.34;
+      if(elapsed>=racePenaltyUntil){
+        changeTime(false);
+        racePenaltyUntil=elapsed+.65;
+      }
       break;
     }
   }
   const fraction = Math.min(1,(finish-position)/(next-position));
-  elapsed+=dt*fraction;
+  const frameTime=dt*fraction;
+  elapsed+=frameTime;
+  remaining=Math.max(0,remaining-frameTime);
+  if(next>=raceGates[nextGate] && remaining>0){
+    nextGate++;
+    if(Math.abs(steer)<.68){
+      changeTime(true);
+      raceBoostUntil=elapsed+.75;
+    } else {
+      changeTime(false);
+    }
+  }
   position=Math.min(finish,next);
   hitFlash=Math.max(0,hitFlash-dt);
   updateHud();
-  if(position>=finish) finishRace();
+  if(remaining<=0) finishRace(false);
+  else if(position>=finish) finishRace();
 }
 function loop(timestamp){
   const dt=previous===null ? 0 : Math.min(.05,(timestamp-previous)/1000);
@@ -865,6 +976,8 @@ for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
 }
 function selectMode(next, name){
   mode=next;
+  hideReward();
+  byId('timeChange').hidden=true;
   stage.dataset.game=mode;
   stage.dataset.playing='false';
   laundryPointer=null;
@@ -893,7 +1006,7 @@ function selectMode(next, name){
   byId('arcadeControls').textContent=game.controls||'';
   byId('touch').lastElementChild.hidden=!race;
   byId('arcade').hidden=true;
-  byId('clockLabel').textContent=race?'ZEIT':'RESTZEIT';
+  byId('clockLabel').textContent='RESTZEIT';
   byId('speedLabel').textContent=game.score||'TEMPO';
   byId('distanceLabel').textContent=game.errors||'STRECKE';
   byId('bestLabel').textContent=race?'Bestzeit':'Rekord';
@@ -908,6 +1021,7 @@ function selectMode(next, name){
   updateSponsor();
   byId('daily').textContent='–';
   byId('dailyStatus').textContent='Lädt …';
+  byId('bonusGoal').textContent='';
   refreshDaily();
 }
 function showChoices(){

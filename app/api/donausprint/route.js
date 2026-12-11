@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import QRCode from "qrcode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,8 @@ const ranges = {
   shop: [0, 90],
   sport: [0, 10],
 };
+const rewardLimits = { race: 40500, hotel: 23, food: 10, shop: 17, sport: 7 };
+const bonusClock = { food: 550, shop: 400 };
 const tokenLifetime = 15 * 60 * 1000;
 
 function json(body, status = 200) {
@@ -36,19 +39,62 @@ function localDay(market, now) {
   return `${fields.year}-${fields.month}-${fields.day}`;
 }
 
-function signature(payload, key) {
-  return createHmac("sha256", key).update("donausprint.run:" + payload).digest();
+function signature(payload, key, purpose = "run") {
+  return createHmac("sha256", key).update("donausprint." + purpose + ":" + payload).digest();
+}
+
+function verifiedPayload(token, key, purpose) {
+  if (typeof token !== "string" || token.length > 512) return null;
+  const [payload, mac, extra] = token.split(".");
+  if (!payload || !mac || extra !== undefined || !/^[A-Za-z0-9_-]+$/.test(payload) || !/^[A-Za-z0-9_-]{43}$/.test(mac)) return null;
+  const supplied = Buffer.from(mac, "base64url");
+  const expected = signature(payload, key, purpose);
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  return Buffer.from(payload, "base64url").toString("utf8");
+}
+
+function qualifies(game, score) {
+  return game === "race" ? score < rewardLimits[game] : score > rewardLimits[game];
+}
+
+function rewardTicket(run, score, now, key) {
+  const expiry = now + 7 * 86400000;
+  const payload = Buffer.from([run.game, score, expiry, run.id].join(":")).toString("base64url");
+  return payload + "." + signature(payload, key, "reward").toString("base64url");
+}
+
+async function rewardResponse(url, key) {
+  const ticket = url.searchParams.get("ticket");
+  const payload = verifiedPayload(ticket, key, "reward");
+  if (!payload) return json({ error: "invalid_reward" }, 404);
+  const [game, score, expiry] = payload.split(":");
+  if (!Object.hasOwn(rewardLimits, game) || !qualifies(game, Number(score))) {
+    return json({ error: "invalid_reward" }, 404);
+  }
+  if (Number(expiry) <= Date.now()) return json({ error: "expired_reward" }, 410);
+  const headers = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
+  if (url.searchParams.get("format") === "qr") {
+    const link = new URL(url.pathname, url.origin);
+    link.searchParams.set("ticket", ticket);
+    const svg = await QRCode.toString(link.href, { type: "svg", errorCorrectionLevel: "M", margin: 4, width: 272 });
+    return new Response(svg, { headers: {...headers, "Content-Type": "image/svg+xml"} });
+  }
+  return new Response(`<!doctype html><html lang="de"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Donausprint · Bonusmarke</title>
+    <body style="margin:0;padding:24px;background:#14141e;color:#f8f2e7;font:17px/1.5 system-ui">
+    <main style="width:min(100%,480px);margin:8vh auto;border:1px solid #554856;border-radius:16px;padding:24px;box-sizing:border-box">
+    <p style="color:#ffcb78;font-weight:800">DONAUSPRINT · DEMO</p><h1>Hut ab! Respekt – Belohnung verdient.</h1>
+    <p><strong>10 % Demo-Rabatt</strong></p><p>Die Bonusmarke wurde im Spiel erreicht. Dieser Muster-Gutschein ist bei Partnerbetrieben nicht einlösbar.</p>
+    <a href="/donausprint.html" style="color:#ffcb78">Zurück zu Donausprint</a></main></body></html>`,
+    { headers: {...headers, "Content-Type": "text/html; charset=utf-8", "Referrer-Policy": "no-referrer"} });
 }
 
 function runData(token, key) {
-  if (typeof token !== "string" || token.length > 512) return null;
-  const [payload, mac, extra] = token.split(".");
-  if (!payload || !mac || extra !== undefined) return null;
-  const supplied = Buffer.from(mac, "base64url");
-  const expected = signature(payload, key);
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
+  const payload = verifiedPayload(token, key);
+  if (!payload) return null;
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return JSON.parse(payload);
   } catch {
     return null;
   }
@@ -74,7 +120,7 @@ function request(db, options = {}) {
   });
 }
 
-async function leader(db, market, game, day) {
+async function leader(db, market, game, day, reward) {
   db.url.search = new URLSearchParams({
     select: "score",
     market: "eq." + market,
@@ -86,11 +132,17 @@ async function leader(db, market, game, day) {
   const result = await request(db);
   if (!result.ok) throw new Error("daily score query failed: " + result.status);
   const rows = await result.json();
-  return json({ day, best: rows[0]?.score ?? null });
+  return json({ day, best: rows[0]?.score ?? null, rewardLimit: rewardLimits[game], reward });
 }
 
 export async function GET(req) {
-  const { searchParams } = new URL(req.url);
+  const url = new URL(req.url);
+  const { searchParams } = url;
+  if (searchParams.has("ticket")) {
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!key) return json({ error: "unavailable" }, 503);
+    return rewardResponse(url, key);
+  }
   const market = searchParams.get("market");
   const game = searchParams.get("game");
   if (!validContext(market, game)) return json({ error: "invalid_context" }, 400);
@@ -117,7 +169,7 @@ export async function POST(req) {
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
-  const { market, game, action, score, token, penalties = 0 } = body || {};
+  const { market, game, action, score, token, penalties = 0, revision } = body || {};
   if (!validContext(market, game)) return json({ error: "invalid_context" }, 400);
   const db = database();
   if (!db) return json({ error: "unavailable" }, 503);
@@ -125,7 +177,7 @@ export async function POST(req) {
 
   if (action === "start") {
     const payload = Buffer.from(JSON.stringify({
-      id: randomUUID(), market, game, issued: now,
+      id: randomUUID(), market, game, issued: now, revision: revision === 2 ? 2 : 1,
     })).toString("base64url");
     return json({ token: payload + "." + signature(payload, db.key).toString("base64url") });
   }
@@ -143,7 +195,9 @@ export async function POST(req) {
     minimumDuration = Math.max(4000, 30000 + 650 * score - 3000 * penalties);
   }
   if (game === "food" || game === "shop") {
-    minimumDuration = Math.max(4000, 30000 - 1000 * penalties);
+    minimumDuration = run?.revision === 2
+      ? Math.max(3000, 30000 + bonusClock[game] * score - 2500 * penalties)
+      : Math.max(4000, 30000 - 1000 * penalties);
   }
   if (!run || run.market !== market || run.game !== game ||
       !Number.isInteger(score) || score < minimum || score > maximum ||
@@ -156,11 +210,15 @@ export async function POST(req) {
   try {
     const result = await request(db, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+      headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=representation" },
       body: JSON.stringify({ run_id: run.id, market, game, play_day: day, score }),
     });
     if (!result.ok) throw new Error("score insert failed: " + result.status);
-    return await leader(db, market, game, day);
+    const inserted = await result.json();
+    const reward = inserted[0]?.run_id === run.id && run.revision === 2 && qualifies(game, score)
+      ? rewardTicket(run, score, now, db.key)
+      : undefined;
+    return await leader(db, market, game, day, reward);
   } catch (error) {
     console.error("Donausprint result:", error.message);
     return json({ error: "unavailable" }, 503);
