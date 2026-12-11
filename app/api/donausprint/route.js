@@ -130,17 +130,19 @@ function request(db, options = {}) {
 
 async function leader(db, market, game, day, reward) {
   db.url.search = new URLSearchParams({
-    select: "score",
+    select: game === "aqua" ? "score,finish_ms" : "score",
     market: "eq." + market,
     game: "eq." + game,
     play_day: "eq." + day,
-    order: game === "race" ? "score.asc" : "score.desc",
+    order: game === "race" ? "score.asc" : game === "aqua" ? "score.desc,finish_ms.asc.nullslast" : "score.desc",
     limit: "1",
   });
   const result = await request(db);
   if (!result.ok) throw new Error("daily score query failed: " + result.status);
   const rows = await result.json();
-  return json({ day, best: rows[0]?.score ?? null, rewardLimit: rewardLimits[game], reward });
+  const best = rows[0];
+  return json({ day, best: best?.score ?? null, rewardLimit: rewardLimits[game], reward,
+    finishMs: game === "aqua" ? best?.finish_ms ?? null : undefined });
 }
 
 export async function GET(req) {
@@ -177,7 +179,7 @@ export async function POST(req) {
   } catch {
     return json({ error: "invalid_body" }, 400);
   }
-  const { market, game, action, score, token, penalties = 0, revision } = body || {};
+  const { market, game, action, score, token, penalties = 0, revision, finishMs } = body || {};
   if (!validContext(market, game)) return json({ error: "invalid_context" }, 400);
   const db = database();
   if (!db) return json({ error: "unavailable" }, 503);
@@ -186,7 +188,7 @@ export async function POST(req) {
   if (action === "start") {
     const payload = Buffer.from(JSON.stringify({
       id: randomUUID(), market, game, issued: now,
-      revision: game === "shop" && revision === 3 ? 3 : revision === 2 ? 2 : 1,
+      revision: game === "aqua" && revision === 4 ? 4 : game === "shop" && revision === 3 ? 3 : revision === 2 ? 2 : 1,
     })).toString("base64url");
     return json({ token: payload + "." + signature(payload, db.key).toString("base64url") });
   }
@@ -207,7 +209,19 @@ export async function POST(req) {
   }
   if (game === "aqua") {
     if (score % 4 !== 0) return json({ error: "invalid_result" }, 422);
-    minimumDuration = score === maximum ? 10000 : Math.max(3000, 36000 + 95 * score - 1800 * penalties);
+    if (run.revision === 4) {
+      if (score === maximum) {
+        if (!Number.isInteger(finishMs) || finishMs < 1200 || finishMs > 60000) {
+          return json({ error: "invalid_result" }, 422);
+        }
+        minimumDuration = finishMs;
+      } else {
+        if (finishMs !== undefined) return json({ error: "invalid_result" }, 422);
+        minimumDuration = 36000 + 95 * score;
+      }
+    } else {
+      minimumDuration = score === maximum ? 10000 : Math.max(3000, 36000 + 95 * score - 1800 * penalties);
+    }
   }
   if (game === "hotel" && Object.hasOwn(body, "penalties")) {
     minimumDuration = Math.max(4000, 30000 + 650 * score - 3000 * penalties);
@@ -231,7 +245,8 @@ export async function POST(req) {
     const result = await request(db, {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=representation" },
-      body: JSON.stringify({ run_id: run.id, market, game, play_day: day, score }),
+      body: JSON.stringify({ run_id: run.id, market, game, play_day: day, score,
+        ...(game === "aqua" && run.revision === 4 && score === maximum ? { finish_ms: finishMs } : {}) }),
     });
     if (!result.ok) throw new Error("score insert failed: " + result.status);
     const inserted = await result.json();
