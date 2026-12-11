@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donausprint – Lokale Spiele</title>
+<style>
+:root{color-scheme:dark;--bg:#101117;--panel:#171922;--line:#30323e;--ink:#f5f2eb;--muted:#b6b4c1;--accent:#ffcb78}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at 68% 0,#241c27 0,transparent 58%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+main{width:min(1224px,100%);margin:auto;padding:30px 28px 40px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}.brand{font-weight:950;letter-spacing:-.06em;font-style:italic;font-size:28px;line-height:1}.brand b{color:var(--accent)}.quiet,.tag,kbd{font-family:ui-monospace,monospace}.quiet{color:var(--muted);font-size:12px}.tag{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.layout{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:18px}.box{border:1px solid var(--line);border-radius:16px;background:var(--panel)}.stage{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:16/10;background:#231a32;border-top-left-radius:15px;border-top-right-radius:15px}canvas{display:block;width:100%;height:100%}.stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 65px #10071980}
+.hud{position:absolute;inset:16px 18px auto;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;pointer-events:none}.hud[hidden],.overlay[hidden],.touch[hidden]{display:none}.hud div{padding:7px 10px;background:#15121ddd;border:1px solid #ffffff24;border-radius:8px;max-width:145px}.hud div:last-child{justify-self:end;width:100%}.hud small{color:#d9d4db;display:block;font:10px ui-monospace,monospace;letter-spacing:.07em}.hud strong{font:700 clamp(13px,3vw,23px) ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}.progress{grid-column:1/-1;width:100%;height:4px;appearance:none;background:#221a2b;border:0;border-radius:5px}.progress::-webkit-progress-bar{background:#221a2b;border-radius:5px}.progress::-webkit-progress-value{background:var(--accent);border-radius:5px}.progress::-moz-progress-bar{background:var(--accent);border-radius:5px}
+.overlay{position:absolute;z-index:3;inset:0;display:grid;place-items:center;text-align:center;padding:18px;background:linear-gradient(180deg,#100d1990,#100c19ad 50%,#130e24b7)}.overlay section{width:min(100%,470px);text-shadow:0 2px 18px #131020}.overlay h1{font-size:clamp(36px,7vw,85px);line-height:.91;margin:.13em 0;letter-spacing:-.085em;font-style:italic;font-weight:1000}.overlay h2{font-size:clamp(24px,4.7vw,57px);line-height:1.04;margin:.13em 0;letter-spacing:-.065em;font-weight:950}.overlay p{margin:10px 0 14px;color:#f4e5e3}.primary,.secondary{padding:10px 17px;border-radius:8px;border:1px solid transparent;font-weight:800}.primary{color:#1e1721;background:var(--accent)}.primary:hover{background:#ffe0a6}.secondary{background:#232330;color:var(--ink);border-color:#454151}.secondary:hover{background:#353345}.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.caption{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:12px 15px;flex-wrap:wrap}.caption p{margin:0}.caption strong{letter-spacing:-.02em}kbd{display:inline-block;background:#242532;border:1px solid #414454;color:#f4edf1;padding:1px 5px;border-radius:4px;font-size:11px}
+aside{display:grid;align-content:start;gap:12px}.card{padding:17px}.card h2{font-size:18px;margin:0 0 8px;letter-spacing:-.025em}.card h3{margin:0 0 4px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:13px}.partner{border-radius:9px;padding:12px;margin:7px 0 9px;background:#2c2230;border:1px solid #61434d}.partner strong{display:block;overflow-wrap:anywhere;line-height:1.2;font-size:21px;margin:2px 0 4px}.numbers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.numbers div{padding:6px 8px;background:#242632;border-radius:7px}.numbers output{font-size:21px;font-weight:850;display:block;line-height:1.25}.numbers span{color:var(--muted);font-size:11px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.record{color:var(--accent);font-family:ui-monospace,monospace;font-weight:700}.compact{padding:5px 8px;font-size:12px}.touch{display:none;position:absolute;inset:auto 10px 10px;justify-content:space-between;z-index:2;pointer-events:none}.touch div{display:flex;gap:8px}.touch button{width:53px;height:47px;pointer-events:auto;color:#fff;background:#151522cb;border:1px solid #ffffff70;border-radius:9px;font-weight:800;touch-action:none}.touch button:active{background:#6f4a54}
+dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px solid #5b5065;border-radius:14px;background:#1f1d29;color:var(--ink)}dialog::backdrop{background:#100c19ab}dialog h2{margin:0 0 8px}dialog p{color:var(--muted)}dialog label{display:grid;gap:5px;margin:8px 0}dialog input{width:100%;padding:7px;border-radius:6px;border:1px solid #585268;background:#13121c;color:white}dialog input[type=color]{height:38px;padding:3px;width:78px}dialog .actions{justify-content:flex-end;margin-top:16px}
+@media(pointer:coarse){.touch{display:flex}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:590px){main{padding:16px 10px 26px}.top{margin-bottom:15px}.brand{font-size:23px}.stage{aspect-ratio:4/3}.hud{inset:8px 7px auto}.hud div{padding:5px 6px}.hud small{font-size:9px}.layout{gap:10px}aside{grid-template-columns:1fr 1fr;gap:8px}.card:first-child{grid-column:1/-1}.card{padding:11px}.caption{padding:9px}.overlay p{margin:6px 0 9px}.primary,.secondary{padding:8px 11px}.touch button{width:46px;height:42px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.discovery{margin:0 0 16px;padding:13px 15px;display:grid;gap:8px}.discovery form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.discovery label{display:grid;gap:3px;color:var(--muted);font-size:12px}.discovery input,.discovery select{min-height:39px;background:#222330;color:var(--ink);border:1px solid #474453;border-radius:7px;padding:5px 8px;font:inherit}.discovery input{width:126px}.discovery p{margin:0}.choices{display:flex;flex-wrap:wrap;gap:8px}.choices button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+
+.arcade{position:absolute;z-index:2;inset:23% 6% 6%;display:grid;align-content:center;justify-items:center;gap:12px;padding:12px;border:1px solid #ffffff35;border-radius:14px;background:#161522ee;text-align:center}
+.arcade h2,.arcade p{margin:0}.arcade h2{font-size:clamp(16px,3vw,31px);line-height:1.15}.arcade p{color:var(--muted);font-size:13px}.arcade .tag{font-size:10px;overflow-wrap:anywhere;max-width:100%}.arcadeButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:min(100%,550px)}.arcadeButtons button{min-height:44px;padding:6px;overflow-wrap:anywhere}.arcadeButtons .productIcon{display:block;font-size:clamp(16px,3vw,26px);line-height:1.15}.meter{position:relative;width:min(100%,550px);height:31px;border:1px solid #acacc3;border-radius:5px;background:#242538}.meter span{position:absolute;top:0;bottom:0}.meterTarget{background:#5f9a78;border:solid #c3ffd1;border-width:0 2px}.meterMarker{width:3px;background:#fff2b0;box-shadow:0 0 7px #ffe4ab}
+@media(max-width:590px){.arcade{inset:22% 3% 3%;gap:7px;padding:7px}.arcadeButtons{gap:4px}.arcadeButtons button{min-height:35px;font-size:12px}.arcade p{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">DONAU<b>SPRINT</b></div><a class="quiet" href="/">Feel Free 2</a></header>
+<section class="box discovery" aria-label="Spiele in deiner Nähe">
+<h1 style="font-size:clamp(20px,4vw,27px);margin:0">Spiele in deiner Nähe</h1>
+<p>Ein neues Spieleportal für lokale Kampagnen. Wähle dein Land und deine PLZ, um in deiner Stadt um den Tagesrekord zu spielen.</p>
+<form id="location" novalidate>
+<label>Land<select id="country"><option value="DE">Deutschland</option><option value="AT">Österreich</option><option value="CZ">Tschechien</option></select></label>
+<label>Postleitzahl<input id="postal" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="z. B. 94469"></label>
+<button class="primary">Spiele finden</button>
+<label>Branche<select id="category">
+<option value="">Alle Branchen</option>
+<option value="race">Auto &amp; Kart</option><option value="hotel">Hotel</option>
+<option value="food">Gastronomie</option><option value="shop">Einzelhandel</option>
+<option value="sport">Sport &amp; Freizeit</option>
+</select></label>
+</form>
+<p class="quiet" id="locationStatus" aria-live="polite">Demo-Orte: DE 94469 und 94315 · AT 4020 · CZ 301 00</p>
+<div class="choices" id="choices" aria-label="Spiel wählen">
+<button class="secondary compact" type="button" data-mode="race" aria-pressed="true">Auto & Kart · Donausprint</button>
+<button class="secondary compact" type="button" data-mode="hotel" aria-pressed="false">Hotel · Wäschefang</button>
+</div>
+</section>
+<div class="layout">
+<article class="box" aria-label="Rennspiel">
+<div class="stage">
+<canvas id="track" width="960" height="600" aria-hidden="true"></canvas>
+<div class="hud" id="hud" hidden>
+<div><small id="clockLabel">ZEIT</small><strong id="clock">00.00 s</strong></div>
+<div><small id="speedLabel">TEMPO</small><strong id="speed">0 km/h</strong></div>
+<div><small id="distanceLabel">STRECKE</small><strong id="distance">0 / 2.4 km</strong></div>
+<progress class="progress" id="progress" max="2400" value="0" aria-label="Streckenfortschritt"></progress>
+</div>
+<section id="arcade" class="arcade" aria-label="Minispiel" hidden>
+<span class="tag" id="arcadePartner"></span>
+<h2 id="task"></h2>
+<p id="feedback" aria-live="polite"></p>
+<div id="arcadeButtons" class="arcadeButtons"></div>
+<div class="meter" id="meter" aria-hidden="true" hidden>
+<span class="meterTarget" id="meterTarget"></span><span class="meterMarker" id="meterMarker"></span>
+</div>
+<button type="button" class="primary" id="kick" hidden>Schießen</button>
+</section>
+<div id="touch" class="touch" hidden>
+<div><button type="button" data-key="ArrowLeft" aria-label="Links">←</button><button type="button" data-key="ArrowRight" aria-label="Rechts">→</button></div>
+<div><button type="button" data-key="ArrowDown" aria-label="Bremse">Bremse</button><button type="button" data-key="ArrowUp" aria-label="Boost">Boost</button></div>
+</div>
+<div class="overlay" id="ready"><section>
+<div class="tag" id="gameTag">Strecke · Donautal</div>
+<h1 id="gameTitle">DONAU<br>SPRINT</h1>
+<p id="description">2,4 km gegen die Uhr. Halte die Ideallinie.</p>
+<button type="button" class="primary" id="start">Rennen starten</button>
+<p class="quiet" id="promo">Tagespreis in der Kampagne: 10 % auf die ausgewählte Partnerleistung.</p>
+</section></div>
+<div class="overlay" id="result" hidden><section>
+<div class="tag" id="resultLabel">Ziel erreicht</div>
+<h2 id="finishTime"></h2>
+<p id="presented"></p>
+<div class="actions"><button type="button" class="primary" id="restart">Nochmal fahren</button><button type="button" class="secondary" id="offer">Partnerangebot</button></div>
+</section></div>
+</div>
+<div class="caption"><p><strong id="captionTitle">Donautal</strong> <span class="quiet" id="captionDetail">· 2,4 km</span></p><p class="quiet" id="raceControls"><kbd>←</kbd> <kbd>→</kbd> Lenken &nbsp; <kbd>↑</kbd> Boost &nbsp; <kbd>↓</kbd> Bremsen</p><p class="quiet" id="hotelControls" hidden><kbd>←</kbd> <kbd>→</kbd> Korb bewegen</p><p class="quiet" id="arcadeControls" hidden></p></div>
+</article>
+<aside aria-label="Streckeninformationen">
+<section class="box card">
+<div class="row"><h2>Spielpartner</h2><button class="secondary compact" type="button" id="edit">Anpassen</button></div>
+<div class="partner" id="partnerCard"><span class="quiet">WERBEPLATZ · DEMO</span><strong id="partnerName"></strong></div>
+<p>Firmenname und Farbe erscheinen im Spiel und auf der Ergebnisseite.</p>
+</section>
+<section class="box card" aria-label="Tagesrekord">
+<div class="row"><h2>Tagesrekord</h2><output class="record" id="daily">–</output></div>
+<p id="dailyStatus" role="status">Lädt …</p>
+</section>
+<section class="box card">
+<div class="row"><h2 id="bestLabel">Bestzeit</h2><output class="record" id="best">–</output></div>
+<p>Auf diesem Gerät</p>
+</section>
+<section class="box card">
+<h2>Demo-Statistik</h2>
+<div class="numbers">
+<div><output id="runs">0</output><span>Abgeschlossen</span></div>
+<div><output id="visits">0</output><span>Angebot geöffnet</span></div>
+</div>
+<p>Für diese Sitzung im Browser.</p>
+</section>
+</aside>
+</div>
+</main>
+<dialog id="settings">
+<form id="settingsForm">
+<h2>Spielpartner anpassen</h2>
+<label>Firmenname <input id="nameInput" maxlength="24" required></label>
+<label>Werbefarbe <input id="colorInput" type="color"></label>
+<div class="actions"><button type="button" class="secondary" data-close="settings">Abbrechen</button><button class="primary">Übernehmen</button></div>
+</form>
+</dialog>
+<dialog id="deal">
+<h2 id="dealTitle"></h2>
+<p>In einer echten Kampagne erhält der Tagesbeste einen einmaligen Rabattcode für die ausgewählte Partnerleistung. Diese Vorschau zeigt lokale Bestwerte.</p>
+<p class="quiet">Demo-Angebot</p>
+<div class="actions"><button type="button" class="primary" data-close="deal">Schließen</button></div>
+</dialog>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const canvas = byId('track');
+const ctx = canvas.getContext('2d');
+const width = canvas.width;
+const height = canvas.height;
+const horizon = 247;
+const finish = 2400;
+const view = 510;
+const boards = [55,125,280,490,710,980,1230,1510,1720,1950,2180,2320];
+const pylons = [
+  {z:192,x:.5},{z:192,x:.15},{z:393,x:-.48},{z:393,x:-.15},
+  {z:570,x:.15},{z:570,x:.46},{z:770,x:-.45},{z:770,x:-.08},
+  {z:970,x:.18},{z:970,x:.47},{z:1180,x:-.45},{z:1180,x:-.12},
+  {z:1440,x:.15},{z:1440,x:.44},{z:1640,x:-.52},{z:1640,x:-.19},
+  {z:1850,x:.15},{z:1850,x:.46},{z:2040,x:-.46},{z:2040,x:-.12},
+  {z:2200,x:.2},{z:2200,x:.52}
+];
+const keys = new Set();
+const hotelDuration = 30;
+const games = {
+  race:{category:'Auto & Kart',title:'Donausprint',headline:'DONAU<br>SPRINT',description:'2,4 km gegen die Uhr. Halte die Ideallinie.',detail:'2,4 km',partner:'PITSTOP DONAU',color:'#ffcb78',reward:'auf die ausgewählte Partnerleistung'},
+  hotel:{category:'Hotel',title:'Wäschefang',headline:'WÄSCHE<br>FANG',description:'Fange in 30 Sekunden möglichst viel Wäsche.',detail:'30 Sekunden',partner:'DEMO STADTHOTEL',color:'#94d9c6',reward:'auf die nächste Direktbuchung',score:'GEFANGEN',errors:'VERPASST'},
+  food:{category:'Gastronomie',title:'Bestellstress',headline:'BESTELL<br>STRESS',description:'Tippe die Speisen und Getränke in der Reihenfolge des Bestellbons.',detail:'30 Sekunden',partner:'DEMO CAFÉ AM MARKT',color:'#f5ab90',reward:'auf die nächste Bestellung',score:'BESTELLT',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
+  shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Finde den angezeigten Artikel im Regal und scanne ihn.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
+  sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Schieße, sobald die Markierung den grünen Bereich erreicht.',detail:'10 Schüsse · max. 30 Sek.',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'}
+};
+const demoMarkets = {
+  'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK']]},
+  'DE:94315':{name:'Straubing',offers:[['race','STRAUBING KARTPARK']]},
+  'AT:4020':{name:'Linz',offers:[['hotel','LINZ STADTHOTEL'],['food','LINZ STADTCAFÉ']]},
+  'CZ:30100':{name:'Plzeň',offers:[['race','PLZEŇ KARTPARK'],['hotel','PLZEŇ CITY HOTEL'],['shop','PLZEŇ MARKTLADEN']]}
+};
+const menus = ['Kaffee','Kuchen','Tee','Waffel','Saft','Croissant'];
+const products = ['Schal','Tasse','Mütze','Buch','Tasche','Kerze'];
+const productIcons = ['🧣','☕','🧢','📕','👜','🕯️'];
+const arcadeGame = () => Boolean(games[mode].controls);
+let arcadeScore = 0;
+let arcadeErrors = 0;
+let attempt = 0;
+let targetIndex = 0;
+let itemOrder = [];
+let order = [];
+let orderCursor = 0;
+let arcadeMarker = 0;
+let targetCenter = .5;
+let nextShotAt = 0;
+const arcadeRecords = {};
+for(const game of ['food','shop','sport']){
+  try {
+    const saved=Number(localStorage.getItem('donausprint.best.'+game));
+    if(Number.isInteger(saved) && saved>0) arcadeRecords[game]=saved;
+  } catch {}
+}
+let mode = 'race';
+let sponsor = {name:'PITSTOP DONAU',color:'#ffcb78',ink:'#11101a'};
+let state = 'ready';
+let position = 0;
+let steer = 0;
+let velocity = 24;
+let elapsed = 0;
+let hitFlash = 0;
+let runs = 0;
+let offerOpens = 0;
+let offerOpened = false;
+let bestTime = null;
+let previous = null;
+let market = null;
+let marketKey = 'open';
+let dailyRequest = 0;
+let activeRun = null;
+let basket = width / 2;
+let falling = [];
+let caught = 0;
+let missed = 0;
+let nextDrop = 0;
+let hotelBest = 0;
+try {
+  const saved = Number(localStorage.getItem('donausprint.hotelBest'));
+  if(Number.isInteger(saved) && saved > 0) hotelBest = saved;
+} catch {}
+try {
+  const saved = Number(localStorage.getItem('donausprint.best'));
+  if (Number.isFinite(saved) && saved > 0) bestTime = saved;
+} catch {}
+const formatTime = seconds => seconds.toFixed(2) + ' s';
+byId('best').textContent = bestTime === null ? '–' : formatTime(bestTime);
+
+function poly(color, points){
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fill();
+}
+function rect(color,x,y,w,h){
+  ctx.fillStyle = color;
+  ctx.fillRect(x,y,w,h);
+}
+function label(value,x,y,size,color,align='center'){
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + size + 'px system-ui, sans-serif';
+  ctx.fillStyle = color;
+  ctx.fillText(value,x,y);
+}
+function roadBend(meters){
+  return 58 * Math.sin(meters/160) + 32 * Math.sin(meters/69);
+}
+function projection(z){
+  const scale = 42 / (42 + z);
+  const x = width/2 + (roadBend(position+z)-roadBend(position))*scale*5 - steer*290*scale;
+  return {x, y:horizon+(height-horizon)*scale, w:450*scale, scale};
+}
+const sky = ctx.createLinearGradient(0,0,0,horizon+42);
+sky.addColorStop(0,'#2b2546');
+sky.addColorStop(.52,'#91516c');
+sky.addColorStop(1,'#ffb17c');
+const ground = ctx.createLinearGradient(0,horizon,0,height);
+ground.addColorStop(0,'#634051');
+ground.addColorStop(1,'#2b243b');
+function hills(color,base,amplitude,phase){
+  const points = [[-20,base+34]];
+  for(let x=-20;x<=width+20;x+=17){
+    const sample = x + phase - roadBend(position)*.29;
+    const y = base - amplitude*(.48+.24*Math.sin(sample/57)+.19*Math.sin(sample/19)+.13*Math.sin(sample/8));
+    points.push([x,y]);
+  }
+  points.push([width+20,base+34]);
+  poly(color,points);
+}
+function drawSky(){
+  rect(sky,0,0,width,height);
+  const sunX=702-roadBend(position)*.33;
+  const sunGlow=ctx.createRadialGradient(sunX,174,10,sunX,174,145);
+  sunGlow.addColorStop(0,'#ffc980a0');
+  sunGlow.addColorStop(1,'#ffc98000');
+  rect(sunGlow,sunX-155,19,310,310);
+  ctx.beginPath();
+  ctx.arc(sunX,174,57,0,Math.PI*2);
+  ctx.fillStyle='#ffcd89';
+  ctx.fill();
+  rect('#ffe4b533',54,141,175,2);
+  rect('#ffe4b533',734,127,148,2);
+  hills('#986279',252,99,70);
+  hills('#73516b',259,77,260);
+  hills('#503d5a',271,56,145);
+  rect(ground,0,horizon+12,width,height-horizon-12);
+}
+function stripe(a,b,l,r,color){
+  poly(color,[[a.x+a.w*l,a.y],[a.x+a.w*r,a.y],[b.x+b.w*r,b.y],[b.x+b.w*l,b.y]]);
+}
+function drawRoad(){
+  let far=projection(view);
+  for(let z=view-4;z>=0;z-=4){
+    const near=projection(z);
+    const band=Math.floor((position+z)/16)%2;
+    stripe(far,near,-1.03,1.03,band?'#3c384c':'#383447');
+    stripe(far,near,-1.06,-.99,band?'#ef936c':'#e5d6cd');
+    stripe(far,near,.99,1.06,band?'#ef936c':'#e5d6cd');
+    if(band){
+      stripe(far,near,-.346,-.322,'#d7c3c0');
+      stripe(far,near,.322,.346,'#d7c3c0');
+    }
+    const finishZ = finish-position;
+    if(z<=finishZ && z+4>finishZ){
+      for(let square=0;square<14;square++){
+        stripe(far,near,square/7-1,(square+1)/7-1,square%2?'#f8eae1':'#221d30');
+      }
+    }
+    far=near;
+  }
+}
+function drawBoard(p,side){
+  const x=p.x+p.w*1.52*side;
+  const y=p.y;
+  const s=p.scale;
+  const w=260*s;
+  const h=65*s;
+  rect('#2b2332',x-w*.37,y-47*s,9*s,47*s);
+  rect('#2b2332',x+w*.37,y-47*s,9*s,47*s);
+  rect('#221a2b',x-w/2-4*s,y-120*s,w+8*s,h+8*s);
+  rect(sponsor.color,x-w/2,y-116*s,w,h);
+  const size=Math.max(2,Math.min(26,330/sponsor.name.length)*s);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x-w/2+3*s,y-114*s,w-6*s,h-4*s);
+  ctx.clip();
+  label(sponsor.name.toUpperCase(),x,y-83*s,size,sponsor.ink);
+  ctx.restore();
+}
+function drawPylon(p,lane){
+  const x=p.x+p.w*lane;
+  const y=p.y;
+  const s=p.scale;
+  poly('#17172170',[[x-15*s,y],[x+13*s,y],[x+26*s,y+4*s],[x-10*s,y+5*s]]);
+  rect('#be5847',x-11*s,y-5*s,22*s,6*s);
+  poly('#ff9868',[[x,y-32*s],[x+8*s,y-4*s],[x-8*s,y-4*s]]);
+  poly('#f5ded1',[[x-4*s,y-16*s],[x+4*s,y-16*s],[x+6*s,y-11*s],[x-6*s,y-11*s]]);
+}
+function drawObjects(){
+  const marks=[];
+  boards.forEach((meter,index) => {
+    if(meter-position>5 && meter-position<view) marks.push({z:meter-position,side:index%2===0?1:-1});
+  });
+  for(const pylon of pylons){
+    if(pylon.z-position>0 && pylon.z-position<view) marks.push({z:pylon.z-position,lane:pylon.x});
+  }
+  marks.sort((a,b) => b.z-a.z);
+  for(const mark of marks){
+    const p=projection(mark.z);
+    if(mark.side) drawBoard(p,mark.side);
+    else drawPylon(p,mark.lane);
+  }
+  if(position>finish-420 && position<finish-5){
+    const p=projection(finish-position);
+    rect('#f1d5bc',p.x-p.w,p.y-91*p.scale,5*p.scale,91*p.scale);
+    rect('#f1d5bc',p.x+p.w,p.y-91*p.scale,5*p.scale,91*p.scale);
+    rect('#171522',p.x-p.w,p.y-106*p.scale,2*p.w,28*p.scale);
+    label('ZIEL',p.x,p.y-92*p.scale,20*p.scale,'#ffe9c3');
+  }
+}
+function drawCar(){
+  const x=width/2+steer*112;
+  const y=height-67;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(steer*.032);
+  ctx.beginPath();
+  ctx.ellipse(0,32,89,16,0,0,Math.PI*2);
+  ctx.fillStyle='#12111b83';
+  ctx.fill();
+  rect('#14151f',-68,7,23,37);
+  rect('#14151f',45,7,23,37);
+  poly('#b63755',[[-69,14],[-61,-5],[-40,-14],[-25,-38],[26,-38],[45,-14],[63,-6],[70,16],[59,34],[-59,34]]);
+  poly('#f26a70',[[-60,-4],[-39,-17],[-23,-39],[25,-39],[43,-17],[61,-4],[42,4],[-42,4]]);
+  poly('#352a45',[[-28,-16],[-18,-35],[19,-35],[31,-16],[16,-11],[-16,-11]]);
+  poly('#d97588',[[-24,-18],[-16,-32],[14,-32],[5,-29],[-14,-28]]);
+  rect('#362338',-58,6,116,17);
+  rect('#ffb07d',-55,9,25,6);
+  rect('#ffb07d',30,9,25,6);
+  rect('#201925',-61,26,122,8);
+  rect('#f3c878',-13,19,26,7);
+  ctx.restore();
+}
+function drawLaundry(item){
+  ctx.save();
+  ctx.translate(item.x,item.y);
+  ctx.rotate(Math.sin(item.y*.023+item.phase)*.18);
+  if(item.towel){
+    rect(item.color,-24,-17,48,34);
+    rect('#ffffff65',-24,7,48,4);
+  } else {
+    poly(item.color,[[-28,-11],[-12,-22],[-7,-16],[7,-16],[12,-22],[28,-11],[21,2],[13,-2],[13,21],[-13,21],[-13,-2],[-21,2]]);
+  }
+  ctx.restore();
+}
+function renderHotel(){
+  rect('#2b253d',0,0,width,height);
+  for(let x=0;x<width;x+=120) rect('#352c49',x,0,59,453);
+  rect('#433245',0,453,width,height-453);
+  for(let y=454;y<height;y+=28) rect('#754c58',0,y,width,2);
+  rect(sponsor.color,58,150,230,54);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(62,150,222,54);
+  ctx.clip();
+  label(sponsor.name.toUpperCase(),173,176,Math.min(23,300/sponsor.name.length),sponsor.ink);
+  ctx.restore();
+  for(const item of falling) drawLaundry(item);
+  poly('#d79066',[[basket-54,518],[basket+54,518],[basket+40,572],[basket-40,572]]);
+  rect('#ffcb94',basket-58,511,116,10);
+  for(let slat=-30;slat<=30;slat+=15) rect('#854e4a',basket+slat,526,3,36);
+}
+function dropLaundry(dt){
+  const left=keys.has('ArrowLeft')||keys.has('KeyA');
+  const right=keys.has('ArrowRight')||keys.has('KeyD');
+  basket=Math.max(59,Math.min(width-59,basket+(Number(right)-Number(left))*540*dt));
+  nextDrop-=dt;
+  if(nextDrop<=0 && elapsed<hotelDuration-2.6){
+    const sequence=[.51,.66,.42,.26,.61,.8,.54,.32,.49,.73,.86,.57];
+    const index=caught+missed+falling.length;
+    falling.push({
+      x:width*sequence[index%sequence.length],y:-28,
+      speed:245+elapsed*2,phase:index*.8,
+      color:['#ebc8d6','#87cfc3','#f3c779'][index%3],towel:index%3===0
+    });
+    nextDrop=Math.max(.60,1.05-elapsed*.016);
+  }
+  falling=falling.filter(item=>{
+    item.y+=item.speed*dt;
+    if(item.y<511) return true;
+    if(Math.abs(item.x-basket)<61) caught++;
+    else missed++;
+    return false;
+  });
+  elapsed=Math.min(hotelDuration,elapsed+dt);
+  updateHud();
+  if(elapsed>=hotelDuration) finishRace();
+}
+function renderArcade(){
+  const palettes={
+    food:['#553348','#bd6e64','#edaf82'],
+    shop:['#312848','#685193','#bba3de'],
+    sport:['#203d40','#356747','#84c49c']
+  };
+  const [background,detail,light]=palettes[mode];
+  rect(background,0,0,width,height);
+  if(mode==='sport'){
+    poly(detail,[[280,180],[680,180],[915,height],[45,height]]);
+    for(let stripe=0;stripe<4;stripe++) rect(light,35,195+stripe*96,width-70,2);
+    rect(light,264,114,432,8);
+    rect(light,264,114,8,189);
+    rect(light,688,114,8,189);
+  } else {
+    for(let x=28;x<width;x+=153) rect(detail,x,50,106,210);
+    rect(light,0,390,width,14);
+    rect(detail,0,404,width,197);
+  }
+  rect(sponsor.color,35,105,260,45);
+  label(sponsor.name.toUpperCase(),165,128,Math.min(22,310/sponsor.name.length),sponsor.ink);
+}
+function arcadeTask(){
+  if(mode==='food'){
+    const first=(attempt*5+Math.floor(attempt/3))%menus.length;
+    order=[first,(first+1+attempt%4)%menus.length];
+    orderCursor=0;
+    byId('task').textContent='Bestellbon · '+order.map(index=>menus[index]).join(' → ');
+    return;
+  }
+  targetIndex=(attempt*5+Math.floor(attempt/2))%products.length;
+  byId('task').textContent='Scanne den Artikel: '+products[targetIndex];
+  const shift=(attempt*5+Math.floor(attempt/6))%products.length;
+  itemOrder=products.map((_,slot)=>(slot+shift)%products.length);
+  byId('arcadeButtons').querySelectorAll('button').forEach((button,slot)=>{
+    const index=itemOrder[slot];
+    const icon=document.createElement('span');
+    icon.className='productIcon';
+    icon.setAttribute('aria-hidden','true');
+    icon.textContent=productIcons[index];
+    button.replaceChildren(icon,document.createTextNode((slot+1)+' · '+products[index]));
+  });
+}
+function startArcade(){
+  arcadeScore=0;
+  arcadeErrors=0;
+  attempt=0;
+  targetCenter=.5;
+  arcadeMarker=0;
+  nextShotAt=0;
+  byId('arcade').hidden=false;
+  byId('feedback').textContent='';
+  const sport=mode==='sport';
+  byId('meter').hidden=!sport;
+  byId('kick').hidden=!sport;
+  const items=mode==='food'?menus:products;
+  byId('arcadeButtons').replaceChildren(...(sport?[]:items.map((item,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='secondary';
+    button.textContent=(index+1)+' · '+item;
+    button.addEventListener('click',()=>chooseItem(mode==='shop'?itemOrder[index]:index));
+    return button;
+  })));
+  if(sport){
+    byId('task').textContent='Triff den grünen Bereich';
+    byId('kick').focus();
+  } else {
+    arcadeTask();
+    byId('arcadeButtons').firstElementChild?.focus();
+  }
+}
+function chooseItem(index){
+  if(state!=='race' || byId('settings').open || (mode!=='food' && mode!=='shop')) return;
+  const food=mode==='food';
+  const expected=food?order[orderCursor]:targetIndex;
+  if(index!==expected){
+    arcadeErrors++;
+    elapsed=Math.min(30,elapsed+1);
+    byId('feedback').textContent='Falsch · eine Sekunde Abzug.';
+    updateHud();
+    if(elapsed>=30) finishRace();
+    return;
+  }
+  if(food && orderCursor===0){
+    orderCursor=1;
+    byId('feedback').textContent=menus[order[0]]+' erfasst. Jetzt '+menus[order[1]]+'.';
+    return;
+  }
+  arcadeScore++;
+  attempt++;
+  byId('feedback').textContent=food?'Bestellung fertig!':'Artikel gescannt!';
+  arcadeTask();
+  updateHud();
+}
+function kick(){
+  if(mode!=='sport' || state!=='race' || byId('settings').open || elapsed<nextShotAt) return;
+  const goal=Math.abs(arcadeMarker-targetCenter)<=.085;
+  if(goal) arcadeScore++;
+  attempt++;
+  nextShotAt=elapsed+.42;
+  byId('feedback').textContent=goal?'Tor!':'Daneben!';
+  if(attempt===10){
+    updateHud();
+    finishRace();
+    return;
+  }
+  targetCenter=.2+((attempt*13)%31)/50;
+  updateHud();
+}
+function stepArcade(dt){
+  elapsed=Math.min(30,elapsed+dt);
+  if(mode==='sport'){
+    arcadeMarker=(1-Math.cos(elapsed*(5+attempt*.26)))/2;
+    byId('meterMarker').style.left=(arcadeMarker*100)+'%';
+    byId('meterTarget').style.left=((targetCenter-.085)*100)+'%';
+    byId('meterTarget').style.width='17%';
+  }
+  updateHud();
+  if(elapsed>=30) finishRace();
+}
+function render(){
+  if(arcadeGame()){
+    renderArcade();
+    return;
+  }
+  if(mode==='hotel'){
+    renderHotel();
+    return;
+  }
+  drawSky();
+  drawRoad();
+  drawObjects();
+  drawCar();
+  if(hitFlash>0) rect('rgba(255,111,91,' + hitFlash*.45 + ')',0,0,width,height);
+}
+const scoresUrl='/api/donausprint';
+
+function callScores(body){
+  return fetch(scoresUrl,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body),
+    signal:AbortSignal.timeout(9000)
+  }).then(response=>{
+    if(!response.ok) throw new Error('score request failed');
+    return response.json();
+  });
+}
+
+function showDaily({day,best}){
+  byId('daily').textContent=best===null?'–':(mode==='race'?formatTime(best/1000):String(best));
+  const [year,month,date]=day.split('-');
+  const scope=market?.name || (marketKey==='open'?'Offene Runde':marketKey.replace(':',' '));
+  byId('dailyStatus').textContent=scope+' · '+date+'.'+month+'.'+year+(best===null?' · Noch kein Ergebnis':'');
+}
+
+async function refreshDaily(){
+  const requestId=++dailyRequest;
+  try {
+    const query=new URLSearchParams({market:marketKey,game:mode});
+    const response=await fetch(scoresUrl+'?'+query,{cache:'no-store',signal:AbortSignal.timeout(9000)});
+    if(!response.ok) throw new Error('daily score unavailable');
+    const result=await response.json();
+    if(requestId===dailyRequest) showDaily(result);
+  } catch {
+    if(requestId===dailyRequest){
+      byId('daily').textContent='–';
+      byId('dailyStatus').textContent='Online-Tagesrekord derzeit nicht verfügbar.';
+    }
+  }
+}
+
+async function saveDaily(run,score){
+  if(!run) return;
+  const token=await run.token;
+  if(!token) return;
+  const context={...run.context,action:'finish',token,score};
+  try {
+    await callScores(context);
+    if(run===activeRun) refreshDaily();
+  } catch {
+    if(run===activeRun) byId('dailyStatus').textContent='Ergebnis konnte nicht online gespeichert werden.';
+  }
+}
+
+function startRace(){
+  const context={market:marketKey,game:mode};
+  const token=callScores({...context,action:'start'}).then(result=>result.token).catch(()=>null);
+  activeRun={context,token};
+  keys.clear();
+  position=0;
+  steer=0;
+  velocity=24;
+  elapsed=0;
+  hitFlash=0;
+  offerOpened=false;
+  basket=width/2;
+  falling=[];
+  caught=0;
+  missed=0;
+  nextDrop=.2;
+  state='race';
+  byId('ready').hidden=true;
+  byId('result').hidden=true;
+  byId('hud').hidden=false;
+  byId('touch').hidden=arcadeGame();
+  if(arcadeGame()) startArcade();
+  updateHud();
+}
+function finishRace(){
+  state='result';
+  keys.clear();
+  runs++;
+  byId('runs').textContent=runs;
+  saveDaily(activeRun,mode==='race'?Math.round(elapsed*1000):mode==='hotel'?caught:arcadeScore);
+  if(arcadeGame()){
+    const record=arcadeScore>(arcadeRecords[mode]||0);
+    if(record){
+      arcadeRecords[mode]=arcadeScore;
+      byId('best').textContent=String(arcadeScore);
+      try { localStorage.setItem('donausprint.best.'+mode,String(arcadeScore)); } catch {}
+    }
+    const units={food:arcadeScore===1?' Bestellung':' Bestellungen',shop:' Artikel',sport:' / 10 Tore'};
+    byId('resultLabel').textContent=record?'Neuer Rekord':'Runde beendet';
+    byId('finishTime').textContent=arcadeScore+units[mode];
+    showResult();
+    return;
+  }
+  if(mode==='hotel'){
+    const record=caught>hotelBest;
+    if(record){
+      hotelBest=caught;
+      byId('best').textContent=String(hotelBest);
+      try { localStorage.setItem('donausprint.hotelBest',String(hotelBest)); } catch {}
+    }
+    byId('resultLabel').textContent=record?'Neuer Rekord':'Runde beendet';
+    byId('finishTime').textContent=caught+' gefangen';
+    showResult();
+    return;
+  }
+  const record=bestTime===null || elapsed<bestTime;
+  if(record){
+    bestTime=elapsed;
+    byId('best').textContent=formatTime(bestTime);
+    try { localStorage.setItem('donausprint.best',String(bestTime)); } catch {}
+  }
+  byId('resultLabel').textContent=record?'Neue Bestzeit':'Ziel erreicht';
+  byId('finishTime').textContent=formatTime(elapsed);
+  showResult();
+}
+function showResult(){
+  byId('arcade').hidden=true;
+  byId('presented').textContent='Präsentiert von ' + sponsor.name;
+  byId('result').hidden=false;
+  byId('touch').hidden=true;
+  byId('restart').focus();
+}
+function updateHud(){
+  if(arcadeGame()){
+    byId('clock').textContent=Math.ceil(30-elapsed)+' s';
+    byId('speed').textContent=String(arcadeScore);
+    byId('distance').textContent=mode==='sport'?attempt+' / 10':String(arcadeErrors);
+    byId('progress').value=elapsed / 30 * finish;
+    return;
+  }
+  if(mode==='hotel'){
+    byId('clock').textContent=Math.ceil(hotelDuration-elapsed)+' s';
+    byId('speed').textContent=String(caught);
+    byId('distance').textContent=String(missed);
+    byId('progress').value=elapsed / hotelDuration * finish;
+    return;
+  }
+  byId('clock').textContent=formatTime(elapsed);
+  byId('speed').textContent=Math.round(velocity*3.6)+' km/h';
+  byId('distance').textContent=(position/1000).toFixed(1)+' / 2.4 km';
+  byId('progress').value=position;
+}
+function step(dt){
+  const left=keys.has('ArrowLeft')||keys.has('KeyA');
+  const right=keys.has('ArrowRight')||keys.has('KeyD');
+  const brake=keys.has('ArrowDown')||keys.has('KeyS');
+  const boost=keys.has('ArrowUp')||keys.has('KeyW');
+  const curve = (roadBend(position+6)-roadBend(position))/6;
+  steer=Math.min(1.13,Math.max(-1.13,steer+(Number(right)-Number(left))*1.36*dt - curve*(velocity/74)*dt));
+  const target=Math.abs(steer)>.92 ? 30 : brake ? 34 : boost ? 90 : 68;
+  velocity+=(target-velocity)*Math.min(1,dt*1.28);
+  const next=position+velocity*dt;
+  for(const pylon of pylons){
+    if(pylon.z>position && pylon.z<=next && Math.abs(steer-pylon.x)<.14){
+      velocity*=.60;
+      hitFlash=.34;
+      break;
+    }
+  }
+  const fraction = Math.min(1,(finish-position)/(next-position));
+  elapsed+=dt*fraction;
+  position=Math.min(finish,next);
+  hitFlash=Math.max(0,hitFlash-dt);
+  updateHud();
+  if(position>=finish) finishRace();
+}
+function loop(timestamp){
+  const dt=previous===null ? 0 : Math.min(.05,(timestamp-previous)/1000);
+  previous=timestamp;
+  if(state==='race' && !document.hidden && !byId('settings').open && dt>0){
+    if(mode==='hotel') dropLaundry(dt);
+    else if(arcadeGame()) stepArcade(dt);
+    else step(dt);
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+for(const id of ['start','restart']) byId(id).addEventListener('click',startRace);
+addEventListener('keydown',event => {
+  if(state!=='race' || byId('settings').open) return;
+  if(arcadeGame()){
+    if(event.repeat || event.target?.matches?.('input,select,textarea')) return;
+    if(mode==='sport' && event.code==='Space' && (event.target===byId('kick') || !event.target?.matches?.('button'))){
+      event.preventDefault();
+      kick();
+    } else if((mode==='food' || mode==='shop') && /^Digit[1-6]$/.test(event.code)){
+      event.preventDefault();
+      const slot=Number(event.code.at(-1))-1;
+      chooseItem(mode==='shop'?itemOrder[slot]:slot);
+    }
+    return;
+  }
+  if(!/^(Arrow(Left|Right|Up|Down)|Key[AWSD])$/.test(event.code)) return;
+  event.preventDefault();
+  keys.add(event.code);
+});
+addEventListener('keyup',event => keys.delete(event.code));
+addEventListener('blur',() => keys.clear());
+document.addEventListener('visibilitychange',() => { keys.clear(); previous=null; });
+document.querySelectorAll('[data-key]').forEach(button => {
+  const key=button.dataset.key;
+  button.addEventListener('pointerdown',event => {
+    button.setPointerCapture(event.pointerId);
+    keys.add(key);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    button.addEventListener(type,() => keys.delete(key));
+  }
+});
+function selectMode(next, name){
+  mode=next;
+  activeRun=null;
+  state='ready';
+  position=0;
+  steer=0;
+  basket=width/2;
+  falling=[];
+  keys.clear();
+  const hotel=mode==='hotel';
+  const race=mode==='race';
+  const game=games[mode];
+  sponsor={name:name || game.partner,color:game.color,ink:'#11101a'};
+  byId('gameTag').textContent=game.category;
+  byId('gameTitle').innerHTML=game.headline;
+  byId('description').textContent=game.description;
+  byId('start').textContent=race?'Rennen starten':'Runde starten';
+  byId('restart').textContent=race?'Nochmal fahren':'Nochmal spielen';
+  byId('promo').textContent='Tagespreis in der Kampagne: 10 % '+game.reward+'.';
+  byId('captionTitle').textContent=game.title;
+  byId('captionDetail').textContent='· '+game.detail;
+  byId('raceControls').hidden=!race;
+  byId('hotelControls').hidden=!hotel;
+  byId('arcadeControls').hidden=!arcadeGame();
+  byId('arcadeControls').textContent=game.controls||'';
+  byId('touch').lastElementChild.hidden=!race;
+  byId('arcade').hidden=true;
+  byId('clockLabel').textContent=race?'ZEIT':'RESTZEIT';
+  byId('speedLabel').textContent=game.score||'TEMPO';
+  byId('distanceLabel').textContent=game.errors||'STRECKE';
+  byId('bestLabel').textContent=race?'Bestzeit':'Rekord';
+  byId('best').textContent=race ? (bestTime===null ? '–' : formatTime(bestTime)) : ((hotel?hotelBest:arcadeRecords[mode])||'–');
+  byId('ready').hidden=false;
+  byId('result').hidden=true;
+  byId('hud').hidden=true;
+  byId('touch').hidden=true;
+  byId('choices').querySelectorAll('button').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+  });
+  updateSponsor();
+  byId('daily').textContent='–';
+  byId('dailyStatus').textContent='Lädt …';
+  refreshDaily();
+}
+function showChoices(){
+  const category=byId('category').value;
+  const examples=Object.keys(games).map(game=>[game,'']);
+  const available=market?.offers ?? examples;
+  const matches=available.filter(([game])=>!category || game===category);
+  const offers=matches.length ? matches : [[category,'']];
+  byId('choices').replaceChildren(...offers.map(([game,name],index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='secondary compact';
+    button.dataset.mode=game;
+    button.textContent=games[game].category+' · '+games[game].title+(name?' · '+name:(market?' · Beispielspiel':''));
+    button.addEventListener('click',()=>selectMode(game,name));
+    button.setAttribute('aria-pressed',String(index===0));
+    return button;
+  }));
+  selectMode(...offers[0]);
+}
+byId('category').addEventListener('change',showChoices);
+byId('kick').addEventListener('click',kick);
+byId('location').addEventListener('submit',event=>{
+  event.preventDefault();
+  const postal=byId('postal').value.replace(/\s/g,'');
+  const country=byId('country').value;
+  const valid=country==='AT'?/^\d{4}$/.test(postal):/^\d{5}$/.test(postal);
+  if(!valid){
+    byId('locationStatus').textContent='Bitte eine gültige '+(country==='AT'?'vierstellige':'fünfstellige')+' Postleitzahl eingeben.';
+    byId('postal').focus();
+    return;
+  }
+  marketKey=country+':'+postal;
+  market=demoMarkets[marketKey] ?? null;
+  byId('locationStatus').textContent=market
+    ? 'Demo für '+market.name+' · Fiktive Partner'
+    : 'Für diese PLZ sind noch keine Partner hinterlegt. Die Spiele sind mit eigener Tageswertung verfügbar.';
+  showChoices();
+});
+function updateSponsor(){
+  byId('partnerName').textContent=sponsor.name;
+  byId('arcadePartner').textContent=sponsor.name;
+  byId('arcadePartner').style.color=sponsor.color;
+  byId('partnerCard').style.borderColor=sponsor.color;
+  if(state==='result') byId('presented').textContent='Präsentiert von '+sponsor.name;
+}
+byId('edit').addEventListener('click',() => {
+  keys.clear();
+  byId('nameInput').value=sponsor.name;
+  byId('colorInput').value=sponsor.color;
+  byId('settings').showModal();
+});
+byId('settingsForm').addEventListener('submit',event => {
+  event.preventDefault();
+  const name=byId('nameInput').value.trim();
+  if(!name){
+    byId('nameInput').focus();
+    return;
+  }
+  sponsor.name=name;
+  sponsor.color=byId('colorInput').value;
+  const red=parseInt(sponsor.color.slice(1,3),16);
+  const green=parseInt(sponsor.color.slice(3,5),16);
+  const blue=parseInt(sponsor.color.slice(5,7),16);
+  sponsor.ink=(.299*red+.587*green+.114*blue)>145 ? '#11101a' : '#fff5e8';
+  updateSponsor();
+  byId('settings').close();
+});
+byId('offer').addEventListener('click',() => {
+  if(!offerOpened){
+    offerOpened=true;
+    offerOpens++;
+    byId('visits').textContent=offerOpens;
+  }
+  byId('dealTitle').textContent=sponsor.name+' · Partnerangebot';
+  byId('deal').showModal();
+});
+document.querySelectorAll('[data-close]').forEach(button => {
+  button.addEventListener('click',() => byId(button.dataset.close).close());
+});
+const params=new URLSearchParams(location.search);
+const presetCountry=params.get('land');
+const presetPostal=params.get('plz');
+if(['DE','AT','CZ'].includes(presetCountry) && presetPostal){
+  byId('country').value=presetCountry;
+  byId('postal').value=presetPostal;
+  byId('location').requestSubmit();
+} else showChoices();
+setInterval(()=>{if(!document.hidden) refreshDaily();},60000);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
