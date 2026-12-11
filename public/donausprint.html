@@ -92,7 +92,7 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <h1 id="gameTitle">DONAU<br>SPRINT</h1>
 <p id="description">2,4 km gegen die Uhr. Halte die Ideallinie.</p>
 <button type="button" class="primary" id="start">Rennen starten</button>
-<p class="quiet" id="promo">Demo-Runde · Der Tagesrekord ist eine Zwischenwertung.</p>
+<p class="quiet" id="promo">Demo · Knacke die Bonusmarke für deinen QR-Code.</p>
 </section></div>
 <div class="overlay" id="result" hidden><section>
 <div class="tag" id="resultLabel">Ziel erreicht</div>
@@ -143,9 +143,9 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 </dialog>
 <dialog id="deal">
 <h2 id="dealTitle"></h2>
-<p>Bei einer aktiven Aktion wird der beste gültige Spielstand nach Tagesende (Ortszeit) geprüft. Mindestpunktzahl und Mindestanzahl an Teilnehmern können Teil der Aktionsbedingungen sein.</p>
+<p>Für den QR-Code zählt die Bonusmarke der aktuellen Runde. Der Tagesrekord ist eine eigene Wertung. Bei einer echten Partneraktion entscheidet der Anbieter über Rabatt, Gültigkeit und Bedingungen.</p>
 <p id="dealExample"></p>
-<p class="quiet">Demo · Aktuell werden keine Gutscheine ausgegeben.</p>
+<p class="quiet">Demo-Gutscheine sind bei Partnern nicht einlösbar.</p>
 <div class="actions"><button type="button" class="primary" data-close="deal">Schließen</button></div>
 </dialog>
 <script>
@@ -997,7 +997,7 @@ function selectMode(next, name){
   byId('description').textContent=game.description;
   byId('start').textContent=race?'Rennen starten':'Runde starten';
   byId('restart').textContent=race?'Nochmal fahren':'Nochmal spielen';
-  byId('promo').textContent='Demo · Der Tagesrekord ist bis Mitternacht eine Zwischenwertung.';
+  byId('promo').textContent='Demo · Knacke die Bonusmarke für deinen QR-Code.';
   byId('captionTitle').textContent=game.title;
   byId('captionDetail').textContent='· '+game.detail;
   byId('raceControls').hidden=!race;
