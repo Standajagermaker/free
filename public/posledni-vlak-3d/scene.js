@@ -424,7 +424,7 @@ box(0,1.22,-9.6,2.77,2.5,.27,palette.steel);
 box(-.91,1.18,-9.41,1.02,2.35,.20,palette.steel);
 box(.91,1.18,-9.41,1.02,2.35,.20,palette.steel);
 box(0,.66,-9.41,.63,.075,.29,palette.copper);
-sign(0,2.11,-9.34,.73,.23,'17','KUPÉ','#ffd18b');
+sign(0,2.35,-9.19,.73,.23,'17','KUPÉ','#ffd18b');
 const carriage=uploadMesh();
 box(0,1.12,-9.25,.95,2.20,.10,0x5b4744);
 box(0,1.69,-9.18,.64,.47,.03,0x374a4d,2);
@@ -500,7 +500,8 @@ function renderFlat(width,height,fov,sy,cy,sp,cp,objects) {
       queue.push({face,polygon,depth});
     }
   }
-  queue.sort((a,b)=>b.depth-a.depth);
+  // Paint the deck first. Its broad tiles should sit behind the feet of nearby characters.
+  queue.sort((a,b)=>Number(b.face.material===1)-Number(a.face.material===1)||b.depth-a.depth);
   for(const {face,polygon,depth} of queue){
     const {rgb,material,normal,center,uv}=face;
     const bay=((center[2]+4)%8+8)%8-4;
