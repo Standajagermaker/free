@@ -8,6 +8,7 @@ export default function Statistics() {
   const [visits, setVisits] = useState(0);
   const [importResult, setImportResult] = useState(null);
   const [profileStats, setProfileStats] = useState(null);
+  const [liveProfileStats, setLiveProfileStats] = useState(null);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -65,7 +66,15 @@ export default function Statistics() {
       setProfileStats({total,device,country});
     } catch { setProfileStats({error:true}); }
   }
-  useEffect(() => { loadAll(); loadProfileStats(); }, []);
+  async function loadLiveProfileStats(){
+    try {
+      const res = await fetch("/api/personality/analytics", {cache:"no-store"});
+      if(!res.ok) throw Error("Unavailable");
+      const data = await res.json();
+      setLiveProfileStats(data);
+    } catch { setLiveProfileStats({error:true}); }
+  }
+  useEffect(() => { loadAll(); loadProfileStats(); loadLiveProfileStats(); }, []);
 
   const totalAnswers = Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -95,16 +104,25 @@ export default function Statistics() {
       <p>ads: <b>{ads.length}</b></p>
       <p>answers: <b>{totalAnswers}</b></p>
 
-      <section style={{background:"#fff",border:"1px solid #ddd",borderRadius:12,padding:16,margin:"20px 0"}}>
-        <h2 style={{margin:"0 0 7px",fontSize:20}}>Human Profile Index</h2>
-        <p style={{color:"#555",fontSize:13}}>Optional completed-test statistics only. No names, answers, exact device identifiers or detected locations are recorded. Countries are self-selected, not verified.</p>
-        {!profileStats ? <p>Loading…</p> : profileStats.error ? <p>Statistics unavailable</p> : <>
-          <p>Opt-in completions: <b>{profileStats.total}</b></p>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:18}}>
-            <div><h3>Device</h3>{Object.entries(profileStats.device).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k}: <b>{n}</b></div>)}</div>
-            <div><h3>Selected country</h3>{Object.entries(profileStats.country).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k==="NONE"?"Not specified":k==="OTHER"?"Other":k}: <b>{n}</b></div>)}</div>
+      <section style={{background:"#fff",border:"1px solid #ddd",borderRadius:12,padding:18,margin:"20px 0"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+          <h2 style={{margin:0,fontSize:21}}>Human Profile Index</h2>
+          <button onClick={loadLiveProfileStats} style={{padding:"7px 12px",border:"1px solid #c9d6d6",borderRadius:8,background:"#fff",cursor:"pointer"}}>Refresh statistics</button>
+        </div>
+        <p style={{color:"#555",fontSize:13}}>Aggregate totals since the new counter launched. Browser recognition and approximate IP country are opt-in. The browser breakdown covers the last 90 days; a browser is not a guaranteed unique person.</p>
+        {!liveProfileStats ? <p>Loading…</p> : liveProfileStats.error ? <p>Live statistics unavailable</p> : <>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
+          {[["Page loads","views"],["Reloads (subset)","reloads"],["Test starts","starts"],["Test completions","completions"],["Unique opt-in browsers","uniqueBrowsers"],["Tracked page loads","trackedViews"],["Browsers that started","startedBrowsers"],["Browsers with repeat starts","repeatBrowsers"],["Extra starts from same browsers","repeatStarts"],["Browsers that completed","completedBrowsers"]].map(([label,key])=>
+            <div key={key} style={{border:"1px solid #dce5e4",background:"#f5f8f7",borderRadius:9,padding:"10px 12px"}}>
+              <div style={{fontSize:12,color:"#50646a"}}>{label}</div><b style={{display:"block",fontSize:24,color:"#153c3a",marginTop:4}}>{liveProfileStats[key] ?? "—"}</b>
+            </div>)}
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:18,marginTop:14}}>
+            <div><h3>Device category · opt-in</h3>{Object.entries(liveProfileStats.devices||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k}: <b>{n}</b></div>)}</div>
+            <div><h3>Approximate country · opt-in</h3>{Object.entries(liveProfileStats.countries||{}).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k==="XX"?"Unknown":k}: <b>{n}</b></div>)}</div>
           </div>
         </>}
+        <p style={{color:"#777",fontSize:12}}>Legacy opt-in completions (before new counters): <b>{profileStats && !profileStats.error ? profileStats.total : "—"}</b></p>
       </section>
       <h3>top cities</h3>
       {topCities.map(([c,n]) => (
