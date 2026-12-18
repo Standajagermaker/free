@@ -60,6 +60,7 @@ export default function RootLayout({children}){
   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
     <a href="/" style={navLink}>Ads</a>
     <a href="/ideas" style={navLink}>Events</a>
+    <a href="/go/index.html" style={{...navLink,background:"#c8f76a",color:"#161914",borderColor:"#161914"}}>GO! · 24h Challenge</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
     <a href="https://posledni-vlak.vercel.app/" style={navLink} lang="cs">Poslední vlak</a>
