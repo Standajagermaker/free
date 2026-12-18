@@ -60,6 +60,7 @@ export default function RootLayout({children}){
   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
     <a href="/" style={navLink}>Ads</a>
     <a href="/ideas" style={navLink}>Events</a>
+    <a href="/domino" style={{...navLink,background:"#a93036",color:"#fff4db",borderColor:"#a93036"}}>🎄 Human Domino</a>
     <a href="/go/index.html" style={{...navLink,background:"#c8f76a",color:"#161914",borderColor:"#161914"}}>GO! · 24h Challenge</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>

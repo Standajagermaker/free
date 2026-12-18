@@ -199,6 +199,15 @@ export default function Page() {
         <div style={{ ...cardStyle, padding: "8px 12px", textAlign: "right", minWidth: 110 }}><div style={{ color: "#777", fontSize: 12 }}>visits</div><strong>{visits === null ? "-" : visits}</strong></div>
       </div>
 
+      <section aria-label="Human Domino Christmas campaign" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:14,background:"#153b30",color:"#fff4db",borderRadius:14,marginTop:16,padding:"15px 20px"}}>
+        <div style={{minWidth:0,flex:"1 1 270px"}}>
+          <strong style={{color:"#ffbf73",fontSize:13,letterSpacing:"0.075em"}}>HUMAN DOMINO · CHRISTMAS 2026</strong>
+          <div style={{fontWeight:800,fontSize:23,margin:"4px 0"}}>One good deed. Three invitations.</div>
+          <div style={{color:"#e5e3d4",fontSize:15}}>Help us reach 1,000 good deeds this Christmas.</div>
+        </div>
+        <a href="/domino" style={{background:"#ffbf73",color:"#182c24",borderRadius:8,padding:"12px 17px",fontWeight:800,textDecoration:"none"}}>Join Human Domino</a>
+      </section>
+
       <div style={{ display: "grid", gridTemplateColumns: "minmax(240px, 34%) minmax(0, 1fr)", gap: 16, alignItems: "start", marginTop: 16, width: "100%" }}>
         <aside style={{ display: "grid", gap: 12, minWidth: 0, maxWidth: "100%" }}>
           <section style={{ ...cardStyle, overflow: "hidden" }}><div style={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}><Map ads={filtered} /></div></section>
