@@ -19,6 +19,7 @@ function SubHeader(){
   if(p.startsWith("/trips")) text = "Trip tips";
   if(p.startsWith("/railtycoon")) text = "RailTycoon · Executive Digital Twin";
   if(p.startsWith("/pay")) text = "Feel Free to Pay · Preview";
+  if(p.startsWith("/personality")) text = "Human Profile Index";
   return (
     <div style={{padding:"12px 20px",borderBottom:"1px solid #eee",fontFamily:"Arial",fontSize:26,fontWeight:700}}>
       {text}
@@ -62,6 +63,7 @@ export default function RootLayout({children}){
     <a href="/ideas" style={navLink}>Events</a>
     <a href="/domino" style={{...navLink,background:"#a93036",color:"#fff4db",borderColor:"#a93036"}}>🎄 Human Domino</a>
     <a href="/go/index.html" style={{...navLink,background:"#c8f76a",color:"#161914",borderColor:"#161914"}}>GO! · 24h Challenge</a>
+    <a href="/personality" style={{...navLink,background:"#102d38",color:"#fff",borderColor:"#102d38"}}>Human Profile Index</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
     <a href="https://posledni-vlak.vercel.app/" style={navLink} lang="cs">Poslední vlak</a>

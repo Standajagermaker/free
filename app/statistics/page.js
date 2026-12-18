@@ -7,6 +7,7 @@ export default function Statistics() {
   const [counts, setCounts] = useState({});
   const [visits, setVisits] = useState(0);
   const [importResult, setImportResult] = useState(null);
+  const [profileStats, setProfileStats] = useState(null);
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -44,7 +45,27 @@ export default function Statistics() {
     setImportResult(JSON.stringify(data, null, 2));
   }
 
-  useEffect(() => { loadAll(); }, []);
+  async function loadProfileStats() {
+    try {
+      const device = {}, country = {};
+      let total = 0, offset = 0;
+      for (;;) {
+        const res = await fetch(supabaseUrl + "/rest/v1/site_visits?select=page&page=like.personality-complete:*&order=id&limit=1000&offset=" + offset, {headers});
+        if (!res.ok) throw new Error("Statistics unavailable");
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error("Unexpected data");
+        for (const row of rows) {
+          const parts = String(row.page || "").split(":");
+          if (parts.length !== 3 || parts[0] !== "personality-complete" || !["mobile","tablet","desktop"].includes(parts[1]) || !["CZ","DE","AT","SK","CH","OTHER","NONE"].includes(parts[2])) continue;
+          total++; device[parts[1]] = (device[parts[1]] || 0) + 1; country[parts[2]] = (country[parts[2]] || 0) + 1;
+        }
+        if (rows.length < 1000) break;
+        offset += rows.length;
+      }
+      setProfileStats({total,device,country});
+    } catch { setProfileStats({error:true}); }
+  }
+  useEffect(() => { loadAll(); loadProfileStats(); }, []);
 
   const totalAnswers = Object.values(counts).reduce((a, b) => a + b, 0);
 
@@ -74,6 +95,17 @@ export default function Statistics() {
       <p>ads: <b>{ads.length}</b></p>
       <p>answers: <b>{totalAnswers}</b></p>
 
+      <section style={{background:"#fff",border:"1px solid #ddd",borderRadius:12,padding:16,margin:"20px 0"}}>
+        <h2 style={{margin:"0 0 7px",fontSize:20}}>Human Profile Index</h2>
+        <p style={{color:"#555",fontSize:13}}>Optional completed-test statistics only. No names, answers, exact device identifiers or detected locations are recorded. Countries are self-selected, not verified.</p>
+        {!profileStats ? <p>Loading…</p> : profileStats.error ? <p>Statistics unavailable</p> : <>
+          <p>Opt-in completions: <b>{profileStats.total}</b></p>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:18}}>
+            <div><h3>Device</h3>{Object.entries(profileStats.device).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k}: <b>{n}</b></div>)}</div>
+            <div><h3>Selected country</h3>{Object.entries(profileStats.country).sort((a,b)=>b[1]-a[1]).map(([k,n])=><div key={k}>{k==="NONE"?"Not specified":k==="OTHER"?"Other":k}: <b>{n}</b></div>)}</div>
+          </div>
+        </>}
+      </section>
       <h3>top cities</h3>
       {topCities.map(([c,n]) => (
         <div key={c}>{c}: {n}</div>
