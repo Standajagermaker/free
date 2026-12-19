@@ -208,6 +208,15 @@ export default function Page() {
         <a href="/domino" style={{background:"#ffbf73",color:"#182c24",borderRadius:8,padding:"12px 17px",fontWeight:800,textDecoration:"none"}}>Join Human Domino</a>
       </section>
 
+      <section aria-label="MindMix puzzle arcade" style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:14,background:"#111b31",color:"#fff",borderRadius:14,marginTop:16,padding:"18px 20px"}}>
+        <div style={{minWidth:0,flex:"1 1 270px"}}>
+          <strong style={{color:"#c8f76a",fontSize:12,letterSpacing:"0.075em"}}>MINDMIX · PUZZLE ARCADE</strong>
+          <div style={{fontWeight:800,fontSize:23,margin:"4px 0"}}>Five challenges. One brain.</div>
+          <div style={{color:"#c3cee2",fontSize:15}}>Daily brain games or endless random levels.</div>
+        </div>
+        <a href="/mindmix" style={{background:"#c8f76a",color:"#17243a",borderRadius:8,padding:"12px 17px",fontWeight:800,textDecoration:"none"}}>Play MindMix</a>
+      </section>
+
       <div style={{ display: "grid", gridTemplateColumns: "minmax(240px, 34%) minmax(0, 1fr)", gap: 16, alignItems: "start", marginTop: 16, width: "100%" }}>
         <aside style={{ display: "grid", gap: 12, minWidth: 0, maxWidth: "100%" }}>
           <section style={{ ...cardStyle, overflow: "hidden" }}><div style={{ width: "100%", maxWidth: "100%", overflow: "hidden" }}><Map ads={filtered} /></div></section>
