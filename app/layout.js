@@ -68,6 +68,7 @@ export default function RootLayout({children}){
     <a href="/mindmix" style={{...navLink,background:"#111b31",color:"#c8f76a",borderColor:"#111b31"}}>MindMix · Puzzle Arcade</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
+    <a href="/bmw-crm" style={navLink} lang="cs">BMW · Kusovník a CRM</a>
     <a href="https://posledni-vlak.vercel.app/" style={navLink} lang="cs">Poslední vlak</a>
     <a href="/posledni-vlak-3d/index.html" style={{...navLink,background:"#172b34",color:"#ffd082",borderColor:"#172b34"}} lang="cs">Poslední vlak 3D</a>
     <a href="/railtycoon" style={navLink}>RailTycoon 🚆</a>

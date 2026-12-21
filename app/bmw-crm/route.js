@@ -1,0 +1,138 @@
+import { NextResponse } from "next/server";
+import workspace from "./workspace.json";
+
+export const dynamic = "force-dynamic";
+
+const path = "/bmw-crm";
+const cookieName = "feel-free-bmw-session";
+const cookieOptions = {
+  path,
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax"
+};
+const commonHeaders = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY"
+};
+const messages = {
+  registered: "Pokud registrace proběhla, potvrďte e-mail a potom se přihlaste.",
+  invalid: "Přihlášení se nezdařilo. Zkontrolujte údaje a potvrzení e-mailu.",
+  registration: "Registraci se nepodařilo dokončit. Zkuste to později.",
+  unavailable: "Přihlášení je dočasně nedostupné. Zkuste to za chvíli.",
+  fields: "Zadejte platný e-mail a heslo o délce alespoň osm znaků.",
+  limit: "Příliš mnoho pokusů. Počkejte chvíli a zkuste to znovu."
+};
+
+function signInPage(message, status = 200) {
+  return new NextResponse(`<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Přihlášení · BMW kusovník a CRM</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172538;font:16px/1.5 system-ui,sans-serif}main{max-width:560px;margin:6vh auto;padding:24px}section{background:white;border:1px solid #dce4ee;border-radius:14px;padding:24px}h1{line-height:1.15;margin:12px 0}label{display:block;font-weight:600;margin:12px 0}input{display:block;width:100%;margin-top:5px;border:1px solid #b5c3d4;border-radius:7px;padding:10px;font:inherit}button{font:inherit;padding:9px 13px;border:1px solid #1254a4;border-radius:8px;cursor:pointer;background:#1254a4;color:white}button+button{background:white;color:#1254a4}a{color:#1254a4}.message{background:#edf4ff;padding:10px;border-radius:8px}
+</style></head><body><main><p><a href="/">Feel Free</a></p><section>
+<h1>BMW · Kusovník a CRM</h1><p>Přihlaste se nebo si vytvořte účet.</p>
+${message ? '<p class="message" role="status">' + messages[message] + '</p>' : ''}
+<form method="post" action="${path}">
+<label>E-mail<input type="email" name="email" autocomplete="username" maxlength="254" required></label>
+<label>Heslo<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+<button name="action" value="login">Přihlásit se</button>
+<button name="action" value="register">Vytvořit účet</button>
+</form></section></main></body></html>`, { status, headers: commonHeaders });
+}
+
+function goToWorkspace(session) {
+  const response = new NextResponse(null, {
+    status: 303,
+    headers: { Location: path, "Cache-Control": "no-store" }
+  });
+  if (session?.access_token) {
+    response.cookies.set(cookieName, session.access_token, {
+      ...cookieOptions,
+      maxAge: Number(session.expires_in) || 3600
+    });
+  } else {
+    response.cookies.set(cookieName, "", { ...cookieOptions, maxAge: 0 });
+  }
+  return response;
+}
+
+function supabaseAuth(resource, { method = "GET", data, token } = {}) {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!base || !key) throw new Error("Supabase Auth configuration unavailable");
+  return fetch(new URL("/auth/v1/" + resource, base), {
+    method,
+    headers: {
+      apikey: key,
+      ...(data && { "Content-Type": "application/json" }),
+      ...(token && { Authorization: "Bearer " + token })
+    },
+    body: data ? JSON.stringify(data) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(7000)
+  });
+}
+
+export async function GET(request) {
+  const token = request.cookies.get(cookieName)?.value;
+  if (!token) return signInPage();
+  try {
+    const response = await supabaseAuth("user", { token });
+    if (response.status === 401 || response.status === 403) return goToWorkspace();
+    if (!response.ok) return signInPage("unavailable", 503);
+    const user = await response.json();
+    if (!user.email_confirmed_at || !/^[\da-f-]{36}$/i.test(user.id || "")) return goToWorkspace();
+    return new NextResponse(workspace.replace("__ACCOUNT_ID__", user.id), { headers: commonHeaders });
+  } catch {
+    return signInPage("unavailable", 503);
+  }
+}
+
+export async function POST(request) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  const scheme = request.headers.get("x-forwarded-proto") || new URL(request.url).protocol.slice(0, -1);
+  if (request.headers.get("sec-fetch-site") === "cross-site" ||
+      (origin && origin !== scheme + "://" + host)) {
+    return new NextResponse(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  let fields;
+  try {
+    fields = await request.formData();
+  } catch {
+    return signInPage("fields", 400);
+  }
+  const action = fields.get("action");
+  if (action === "logout") return goToWorkspace();
+
+  const email = String(fields.get("email") || "").trim();
+  const password = String(fields.get("password") || "");
+  if (!["login", "register"].includes(action) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      email.length > 254 || !password || password.length > 128 ||
+      (action === "register" && password.length < 8)) return signInPage("fields", 400);
+
+  try {
+    const redirect = new URL(path, "https://feelfree2.vercel.app");
+    const resource = action === "register"
+      ? "signup?redirect_to=" + encodeURIComponent(redirect.href)
+      : "token?grant_type=password";
+    const response = await supabaseAuth(resource, { method: "POST", data: { email, password } });
+    if (response.status === 429) return signInPage("limit", 429);
+    if (response.status >= 500) return signInPage("unavailable", 503);
+    const session = await response.json();
+    if (response.ok && session.access_token && session.user?.email_confirmed_at) {
+      return goToWorkspace(session);
+    }
+    if (action === "register") {
+      if (response.ok || session.error_code === "user_already_exists") return signInPage("registered");
+      return signInPage("registration", 400);
+    }
+    return signInPage("invalid", 401);
+  } catch {
+    return signInPage("unavailable", 503);
+  }
+}
