@@ -57,6 +57,24 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 .cityControls button{min-height:48px;color:#f5f2eb;background:#223339;border-color:#51666b;font-size:24px;padding:5px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
 .cityControls button:active{background:#537d72;color:white}
 @media(max-width:590px){.stage[data-game="city"]{aspect-ratio:16/10;min-height:230px}.cityControls{gap:6px;padding:7px 9px 10px}.cityControls button{min-height:54px}.stage[data-game="city"] .hud small{font-size:9px;letter-spacing:0}.stage[data-game="city"]+ .caption{padding:7px 9px}}
+
+/* Wisdom Master uses a text-first responsive lesson instead of an arcade canvas. */
+.stage[data-game="wisdom"]{aspect-ratio:auto;min-height:0;background:radial-gradient(ellipse at 93% 0,#29484a 0,transparent 58%),#16262d}
+.stage[data-game="wisdom"] canvas,.stage[data-game="wisdom"]:after{display:none}
+.wisdomPanel{position:relative;padding:clamp(16px,4vw,36px);max-width:760px;margin:auto;display:grid;gap:18px;min-height:390px}
+.wisdomPanel h2,.wisdomPanel h3,.wisdomPanel p{margin:0}.wisdomPanel h2{font-size:clamp(26px,5vw,39px);line-height:1.04;letter-spacing:-.05em}.wisdomPanel h3{font-size:clamp(21px,4vw,28px);line-height:1.2}
+.wisdomPanel .tag{color:#8ce3cb}.wisdomPanel .primary{background:#a1e6ce;color:#10271f}.wisdomPanel .primary:hover{background:#c2f6e5}
+.wisdomSetup,.wisdomPractice,.wisdomResult{display:grid;gap:14px;align-content:start}
+.wisdomPair{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:end;gap:8px}.wisdomPair label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.wisdomPair select,.wisdomPanel textarea{background:#111c23;color:var(--ink);border:1px solid #58717a;border-radius:9px;font:inherit;width:100%;min-width:0;padding:10px;font-size:16px}
+.wisdomPair select,.wisdomPair button{height:46px}.wisdomPair button{padding:0;font-size:24px}.wisdomPanel button{min-height:44px}
+.wisdomStats{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:750;color:#c3e9dc}.wisdomPanel progress{width:100%;height:8px;accent-color:#98e6cb}
+.wisdomPrompt{display:grid;gap:10px;padding:clamp(13px,3vw,24px);background:#263a42;border:1px solid #51676d;border-radius:12px}
+.wisdomPrompt blockquote{margin:0;font-size:clamp(21px,4.5vw,34px);line-height:1.25;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.wisdomForm{display:grid;gap:9px}.wisdomForm label{font-weight:750}.wisdomForm textarea{resize:vertical;min-height:92px;line-height:1.4}.wisdomPanel .actions{justify-content:flex-start}.wisdomPanel .actions button{flex:1}
+.wisdomFeedback{padding:13px 15px;border:1px solid #c99467;border-radius:10px;background:#392d29;display:grid;gap:4px}.wisdomFeedback[data-correct="true"]{background:#183c34;border-color:#76ccab}.wisdomFeedback strong{color:#ffe0ad}.wisdomFeedback[data-correct="true"] strong{color:#b4f7dc}
+.wisdomAnswer{overflow-wrap:anywhere;font-weight:750;font-size:17px}.wisdomReview{display:grid;gap:8px;max-height:300px;overflow:auto}.wisdomReview div{border-top:1px solid #496069;padding:9px 0}.wisdomReview p{overflow-wrap:anywhere}.wisdomScore{font-size:clamp(36px,8vw,60px);font-weight:900;color:#a1e6ce;line-height:1}
+@media(max-width:590px){.wisdomPanel{padding:15px 12px;gap:14px;min-height:0}.wisdomPair select{padding:6px}.wisdomPanel .actions button{font-size:14px}.wisdomPrompt{padding:12px}.wisdomPanel textarea{min-height:84px}}
 </style>
 </head>
 <body>
@@ -73,7 +91,7 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <option value="">Alle Branchen</option>
 <option value="race">Auto &amp; Kart</option><option value="hotel">Hotel</option>
 <option value="food">Gastronomie</option><option value="shop">Einzelhandel</option>
-<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option><option value="city">Logistik &amp; Stadtverkehr</option>
+<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option><option value="city">Logistik &amp; Stadtverkehr</option><option value="wisdom">Sprachen &amp; Bildung</option>
 </select></label>
 </form>
 <div class="traffic" aria-label="Besucherzähler" title="Seit Start des Zählers. Aufrufe zählen jedes Neuladen, Besucher werden pro Browser gezählt.">
@@ -90,6 +108,37 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <article class="box" aria-label="Rennspiel">
 <div class="stage">
 <canvas id="track" width="960" height="600" aria-hidden="true"></canvas>
+<section id="wisdomPanel" class="wisdomPanel" aria-label="Wisdom Master" hidden>
+<header><div class="tag">Sprachen &amp; Bildung</div><h2 id="wisdomHeading">Wisdom Master</h2></header>
+<div id="wisdomSetup" class="wisdomSetup">
+<p>Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.</p>
+<div class="wisdomPair">
+<label>Ausgangssprache<select id="wisdomFrom"><option value="cs">Čeština</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<button id="wisdomSwap" type="button" class="secondary" title="Sprachen tauschen" aria-label="Sprachen tauschen">⇄</button>
+<label>Zielsprache<select id="wisdomTo"><option value="cs">Čeština</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
+</div>
+<p class="quiet">10 Sätze · ohne Zeitdruck</p><button id="wisdomStart" type="button" class="primary">Übung starten</button>
+<p class="quiet">Großschreibung und Satzzeichen werden nicht bewertet. Mehrere Formulierungen sind möglich.</p>
+</div>
+<div id="wisdomPractice" class="wisdomPractice" hidden>
+<div class="wisdomStats"><span id="wisdomNumber"></span><span id="wisdomCorrect"></span><span id="wisdomStreak"></span></div>
+<progress id="wisdomProgress" max="10" value="0" aria-label="Übungsfortschritt"></progress>
+<div class="wisdomPrompt"><span class="tag" id="wisdomDirection"></span><p class="quiet">Übersetze ins ausgewählte Ziel:</p><blockquote id="wisdomQuestion"></blockquote></div>
+<form id="wisdomForm" class="wisdomForm" novalidate>
+<label for="wisdomInput">Deine Übersetzung</label>
+<textarea id="wisdomInput" rows="2" placeholder="Hier eingeben …" autocomplete="off" autocapitalize="sentences" spellcheck="false" maxlength="400"></textarea>
+<div id="wisdomCheckActions" class="actions"><button id="wisdomReveal" type="button" class="secondary">Auflösen</button><button id="wisdomCheck" type="submit" class="primary">Prüfen</button></div>
+</form>
+<div id="wisdomFeedback" class="wisdomFeedback" role="status" hidden><strong id="wisdomFeedbackTitle"></strong><p id="wisdomFeedbackLabel">Mögliche Übersetzung:</p><p id="wisdomAnswer" class="wisdomAnswer"></p></div>
+<button id="wisdomNext" type="button" class="primary" hidden>Weiter</button>
+<button id="wisdomChange" type="button" class="secondary compact">Sprachen ändern</button>
+</div>
+<div id="wisdomResult" class="wisdomResult" hidden>
+<h3>Runde geschafft!</h3><div id="wisdomResultScore" class="wisdomScore" role="status"></div><p id="wisdomResultStreak"></p>
+<h3 id="wisdomReviewTitle">Deine Wiederholung</h3><div id="wisdomReview" class="wisdomReview"></div>
+<div class="actions"><button id="wisdomResultChange" class="secondary" type="button">Sprachen ändern</button><button id="wisdomAgain" class="primary" type="button">Neue Runde</button></div>
+</div>
+</section>
 <div class="hud" id="hud" hidden>
 <div><small id="clockLabel">ZEIT</small><strong id="clock">00.00 s</strong></div>
 <div><small id="speedLabel">TEMPO</small><strong id="speed">0 km/h</strong></div>
@@ -191,6 +240,40 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 const byId = id => document.getElementById(id);
 // Presentation-only translations. Game IDs, scoring, orders, sponsor names and API contracts remain unchanged.
 const languageDictionary = {
+  "Sprachen & Bildung":{"cs":"Jazyky a vzdělávání","en":"Languages & learning"},
+  "Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.":{"cs":"Překládej krátká životní moudra mezi němčinou, češtinou a angličtinou.","en":"Translate short words of wisdom between German, Czech and English."},
+  "10 Sätze · ohne Zeitdruck":{"cs":"10 vět · bez časového limitu","en":"10 sentences · no time limit"},
+  "Schreibe deine Übersetzung.":{"cs":"Napiš svůj překlad.","en":"Write your translation."},
+  "Übungsfortschritt":{"cs":"Průběh tréninku","en":"Practice progress"},
+  "Ausgangssprache":{"cs":"Výchozí jazyk","en":"Source language"},
+  "Zielsprache":{"cs":"Cílový jazyk","en":"Target language"},
+  "Sprachen tauschen":{"cs":"Prohodit jazyky","en":"Swap languages"},
+  "Übung starten":{"cs":"Začít trénink","en":"Start practice"},
+  "Sprachen ändern":{"cs":"Změnit jazyky","en":"Change languages"},
+  "Satz {0} von {1}":{"cs":"Věta {0} z {1}","en":"Sentence {0} of {1}"},
+  "{0} richtig":{"cs":"{0} správně","en":"{0} correct"},
+  "Serie: {0}":{"cs":"Série: {0}","en":"Streak: {0}"},
+  "Übersetze ins ausgewählte Ziel:":{"cs":"Přelož do vybraného jazyka:","en":"Translate into your chosen language:"},
+  "Deine Übersetzung":{"cs":"Tvůj překlad","en":"Your translation"},
+  "Hier eingeben …":{"cs":"Napiš sem překlad…","en":"Type your translation here…"},
+  "Prüfen":{"cs":"Zkontrolovat","en":"Check"},
+  "Auflösen":{"cs":"Zobrazit řešení","en":"Reveal answer"},
+  "Weiter":{"cs":"Další věta","en":"Next sentence"},
+  "Ergebnis anzeigen":{"cs":"Zobrazit výsledek","en":"See result"},
+  "Richtig!":{"cs":"Správně!","en":"Correct!"},
+  "Mögliche Übersetzung:":{"cs":"Možný překlad:","en":"Possible translation:"},
+  "Noch nicht erkannt. Vergleiche mit dem Beispiel.":{"cs":"Překlad se neshoduje s připravenými variantami. Porovnej ho s příkladem.","en":"Not matched to the prepared answers. Compare with the example."},
+  "Auflösung":{"cs":"Řešení","en":"Answer"},
+  "Großschreibung und Satzzeichen werden nicht bewertet. Mehrere Formulierungen sind möglich.":{"cs":"Velká písmena a interpunkce se nehodnotí. Hra zná více variant překladu.","en":"Capitalization and punctuation are ignored. Several phrasings are accepted."},
+  "Runde geschafft!":{"cs":"Kolo dokončeno!","en":"Round complete!"},
+  "{0} von {1} richtig":{"cs":"{0} z {1} správně","en":"{0} of {1} correct"},
+  "Längste Serie: {0}":{"cs":"Nejdelší série: {0}","en":"Longest streak: {0}"},
+  "Deine Wiederholung":{"cs":"Věty k procvičení","en":"Sentences to review"},
+  "Neue Runde":{"cs":"Nové kolo","en":"New round"},
+  "Alle Sätze richtig – sehr gut!":{"cs":"Všechny věty správně – výborně!","en":"All sentences correct — excellent!"},
+  "Rekord gilt für diese Sprachrichtung.":{"cs":"Rekord platí pro tento směr překladu.","en":"Record applies to this language direction."},
+  "auf den nächsten Sprachkurs":{"cs":"na další jazykový kurz","en":"off your next language course"},
+
   "Logistik & Stadtverkehr":{"cs":"Logistika a městská doprava","en":"Logistics & city traffic"},
   "Fahre durch die Stadt, hole Pakete am gelben Punkt ab und liefere sie am grünen Punkt aus. Jede Lieferung bringt +3 s. Kollisionen kosten 2 s.":{"cs":"Projížděj městem, vyzvedni zásilky u žlutého bodu a doruč je k zelenému. Každá doručená zásilka přidá 3 s. Srážka ubere 2 s.","en":"Drive through the city, collect parcels at the yellow marker and deliver them at the green marker. Each delivery adds 3 s. Collisions cost 2 s."},
   "45 Sekunden Startzeit":{"cs":"45 sekund na začátku","en":"45 seconds to start"},
@@ -1005,6 +1088,7 @@ function applyLanguage(next){
   byId('choices').querySelectorAll('button').forEach(translateChoice);
   localizedValues.forEach((read,id)=>{byId(id).textContent=read();});
   translateActiveTask();
+  if(mode==='wisdom') refreshWisdomText();
   render();
 }
 applyStaticLanguage();
@@ -1051,6 +1135,7 @@ const games = {
   shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'},
   space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff, stoppe die immer schnelleren Drohnen und weiche ihren Schüssen aus. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'VERLUSTE',hint:'Links/rechts steuern · auf dem Handy ziehen'},
+  wisdom:{category:'Sprachen & Bildung',title:'Wisdom Master',headline:'WISDOM<br>MASTER',description:'Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.',detail:'10 Sätze · ohne Zeitdruck',partner:'FEEL FREE · WISDOM',color:'#a1e6ce',reward:'auf den nächsten Sprachkurs',hint:'Schreibe deine Übersetzung.'},
   city:{category:'Logistik & Stadtverkehr',title:'City Courier',headline:'CITY<br>COURIER',description:'Fahre durch die Stadt, hole Pakete am gelben Punkt ab und liefere sie am grünen Punkt aus. Jede Lieferung bringt +3 s. Kollisionen kosten 2 s.',detail:'45 Sekunden Startzeit',partner:'DONAU CITY EXPRESS',color:'#f9c96b',reward:'auf die nächste Lieferung',score:'LIEFERUNGEN',errors:'KOLLISIONEN',hint:'Pfeiltasten oder WASD · Richtungstasten auf dem Handy'},
   aqua:{category:'Schwimmbad & Erlebnisbad',title:'Aqua Sprint',headline:'AQUA<br>SPRINT',description:'Klicke oder tippe links und rechts im Wechsel. Jeder gültige Zug bringt 4 Meter. Die schnellste Zeit über 100 Meter gewinnt.',detail:'100 m Kraul',partner:'DEMO ERLEBNISBAD',color:'#99eff5',reward:'auf den nächsten Eintritt',score:'METER',errors:'RESTZEIT',hint:'Zwei Tasten für die Daumen · am PC Maustasten im Becken oder Pfeiltasten'}
 };
@@ -1982,6 +2067,7 @@ function resetActionGame(){
   if(mode==='city') resetCity();
 }
 function render(){
+  if(mode==='wisdom') return;
   if(mode==='city'){renderCity();return;}
   if(mode==='space'){renderOrbit();return;}
   if(mode==='aqua'){renderSwim();return;}
@@ -2028,6 +2114,7 @@ function showDaily({day,best,rewardLimit,finishMs}){
 
 async function refreshDaily(){
   const requestId=++dailyRequest;
+  if(mode==='wisdom'){wisdomRecords();return;}
   if(mode==='city'){showCityDaily();return;}
   try {
     const query=new URLSearchParams({market:marketKey,game:mode});
@@ -2073,6 +2160,7 @@ function showReward(ticket){
   stage.dataset.reward='true';
 }
 function startRace(){
+  if(mode==='wisdom'){startWisdom();return;}
   hideReward();
   const context={market:marketKey,game:mode,revision:mode==='aqua'?4:mode==='shop'?3:2};
   const token=mode==='city'?Promise.resolve(null):callScores({...context,action:'start'}).then(result=>result.token).catch(()=>null);
@@ -2252,7 +2340,8 @@ function loop(timestamp){
   const dt=previous===null ? 0 : Math.min(.05,(timestamp-previous)/1000);
   previous=timestamp;
   if(state==='race' && !document.hidden && !byId('settings').open && dt>0){
-    if(mode==='hotel') dropLaundry(dt);
+    if(mode==='wisdom') { /* untimed practice */ }
+    else if(mode==='hotel') dropLaundry(dt);
     else if(mode==='space') stepOrbit(dt);
     else if(mode==='city') stepCity(dt);
     else if(mode==='aqua') stepSwim(dt);
@@ -2266,7 +2355,7 @@ for(const id of ['start','restart']) byId(id).addEventListener('click',startRace
 // An abandoned round is not finished or saved: startRace replaces its run token.
 byId('resetRound').addEventListener('click',()=>{if(state==='race'&&!byId('settings').open) startRace();});
 addEventListener('keydown',event => {
-  if(state!=='race' || byId('settings').open) return;
+  if(state!=='race' || byId('settings').open || mode==='wisdom') return;
   if(mode==='aqua'){
     const left=event.code==='ArrowLeft'||event.code==='KeyA';
     const right=event.code==='ArrowRight'||event.code==='KeyD';
@@ -2355,14 +2444,16 @@ function selectMode(next, name){
   translateGameText();
   byId('raceControls').hidden=!race;
   byId('hotelControls').hidden=!hotel;
-  byId('arcadeControls').hidden=!arcadeGame()&&!actionGame();
+  byId('arcadeControls').hidden=!arcadeGame()&&!actionGame()&&mode!=='wisdom';
   byId('arcade').hidden=true;
   byId('best').textContent=race ? (bestTime===null ? '–' : formatTime(bestTime)) : ((hotel?hotelBest:arcadeRecords[mode])||'–');
   if(mode==='aqua'){
     if(swimBestMs!==null) byId('best').textContent=formatTime(swimBestMs/1000);
     else if(arcadeRecords.aqua) byId('best').textContent+=' m';
   }
-  byId('ready').hidden=false;
+  byId('wisdomPanel').hidden=mode!=='wisdom';
+  if(mode==='wisdom') wisdomSetup();
+  byId('ready').hidden=mode==='wisdom';
   byId('result').hidden=true;
   byId('hud').hidden=true;
   byId('touch').hidden=true;
@@ -2378,7 +2469,7 @@ function selectMode(next, name){
 function showChoices(){
   const category=byId('category').value;
   const examples=Object.keys(games).map(game=>[game,'']);
-  const available=market ? [...market.offers,...(market.offers.some(([game])=>game==='city')?[]:[['city','']])] : examples;
+  const available=market ? [...market.offers,...['city','wisdom'].filter(game=>!market.offers.some(([id])=>id===game)).map(game=>[game,''])] : examples;
   const matches=available.filter(([game])=>!category || game===category);
   const offers=matches.length ? matches : [[category,'']];
   byId('choices').replaceChildren(...offers.map(([game,name],index)=>{
@@ -2506,6 +2597,142 @@ async function loadTraffic(){
     if(result.ok) display(await result.json());
   } catch {}
 }
+
+/* Wisdom Master: original trilingual sentence bank, six independent directions.
+   No network scoring: answers and local bests never leave the browser. */
+const wisdomBank=[["Nikdy neříkej nikdy.","Sag niemals nie.","Never say never.",[],["Sage niemals nie."],[]],["Čas je vzácný.","Zeit ist kostbar.","Time is precious.",["Čas je drahocenný.","Čas je cenný."],["Zeit ist wertvoll."],["Time is valuable."]],["Méně je někdy více.","Weniger ist manchmal mehr.","Sometimes less is more.",["Někdy je méně více.","Méně je někdy víc."],["Manchmal ist weniger mehr."],["Less is sometimes more."]],["Každý den je nová šance.","Jeder Tag ist eine neue Chance.","Every day is a new chance.",["Každý den je nová příležitost."],["Jeder Tag ist eine neue Gelegenheit."],["Every day is a new opportunity."]],["Trpělivost přináší úspěch.","Geduld bringt Erfolg.","Patience brings success.",[],["Geduld führt zum Erfolg."],["Patience leads to success."]],["Chyby jsou součástí života.","Fehler gehören zum Leben.","Mistakes are part of life.",["Chyby patří k životu."],["Fehler sind ein Teil des Lebens.","Fehler sind Teil des Lebens."],["Errors are part of life."]],["Respekt začíná nasloucháním.","Respekt beginnt mit Zuhören.","Respect begins with listening.",["Respekt začíná tím, že nasloucháme."],["Respekt fängt mit Zuhören an.","Respekt beginnt beim Zuhören."],["Respect starts with listening."]],["Odvaha roste s každým krokem.","Mut wächst mit jedem Schritt.","Courage grows with every step.",["Odvaha roste s každým dalším krokem."],["Mit jedem Schritt wächst der Mut."],["Courage grows with each step."]],["Úsměv nic nestojí.","Ein Lächeln kostet nichts.","A smile costs nothing.",["Úsměv nestojí nic."],["Ein Lächeln ist kostenlos."],["A smile is free.","Smiling costs nothing."]],["Důvěra potřebuje čas.","Vertrauen braucht Zeit.","Trust takes time.",["Důvěra vyžaduje čas."],["Vertrauen benötigt Zeit."],["Trust needs time."]],["Malé kroky vedou daleko.","Kleine Schritte führen weit.","Small steps take you far.",["I malé kroky vedou daleko."],["Auch kleine Schritte führen weit."],["Small steps go a long way."]],["Naděje umírá poslední.","Die Hoffnung stirbt zuletzt.","Hope dies last.",[],["Hoffnung stirbt zuletzt."],[]],["Buď sám sebou.","Sei du selbst.","Be yourself.",["Buď sama sebou.","Buď sebou."],["Sei einfach du selbst."],["Just be yourself."]],["Každý začátek je těžký.","Aller Anfang ist schwer.","Every beginning is difficult.",["Každý začátek je obtížný."],["Jeder Anfang ist schwer.","Jeder Anfang ist schwierig."],["Every beginning is hard.","All beginnings are difficult."]],["Dnes je dobrý den.","Heute ist ein guter Tag.","Today is a good day.",["Dnešek je dobrý den."],["Es ist heute ein guter Tag."],["It is a good day today."]],["Dobrý přítel je poklad.","Ein guter Freund ist ein Schatz.","A good friend is a treasure.",[],[],[]],["Pravda nepotřebuje výmluvy.","Die Wahrheit braucht keine Ausreden.","The truth needs no excuses.",["Pravda žádné výmluvy nepotřebuje."],["Wahrheit braucht keine Ausreden."],["Truth needs no excuses.","The truth doesn't need excuses."]],["Nikdo není dokonalý.","Niemand ist perfekt.","Nobody is perfect.",[],["Keiner ist perfekt.","Niemand ist vollkommen."],["No one is perfect."]],["Láska potřebuje svobodu.","Liebe braucht Freiheit.","Love needs freedom.",[],["Die Liebe braucht Freiheit."],["Love requires freedom."]],["Ticho může být odpovědí.","Schweigen kann eine Antwort sein.","Silence can be an answer.",["Ticho může být odpověď.","Mlčení může být odpovědí."],["Stille kann eine Antwort sein."],["Silence can be a response."]],["Změna začíná u nás.","Veränderung beginnt bei uns.","Change starts with us.",["Změna začíná námi."],["Veränderung fängt bei uns an."],["Change begins with us."]],["Uč se z minulosti.","Lerne aus der Vergangenheit.","Learn from the past.",["Pouč se z minulosti."],["Lern aus der Vergangenheit."],[]],["Život není závod.","Das Leben ist kein Rennen.","Life is not a race.",[],["Leben ist kein Rennen."],["Life isn't a race."]],["Dělej to, co miluješ.","Tu, was du liebst.","Do what you love.",["Dělej, co miluješ."],["Mach, was du liebst.","Tue, was du liebst."],[]],["Dívej se dopředu.","Schau nach vorne.","Look ahead.",["Hleď dopředu.","Dívej se vpřed."],["Schau nach vorn.","Blicke nach vorne."],["Look forward."]],["Nečekej na zítřek.","Warte nicht auf morgen.","Do not wait for tomorrow.",["Nečekej do zítřka."],["Warte nicht bis morgen."],["Don't wait for tomorrow.","Don't wait until tomorrow."]],["Dávej druhým šanci.","Gib anderen eine Chance.","Give others a chance.",["Dej ostatním šanci.","Dej druhým šanci."],["Gib den anderen eine Chance."],["Give other people a chance."]],["Kdo hledá, najde.","Wer sucht, der findet.","Those who seek will find.",["Kdo hledá, ten najde."],["Wer sucht, findet."],["He who seeks finds.","Whoever seeks will find."]],["Spěch není vždy nutný.","Eile ist nicht immer nötig.","Haste is not always necessary.",["Spěchat není vždy nutné."],["Eile ist nicht immer notwendig."],["There is not always a need to hurry.","You don't always need to hurry."]],["Sliby se mají plnit.","Versprechen sollte man halten.","Promises should be kept.",["Sliby by se měly plnit."],["Man sollte Versprechen halten."],["You should keep your promises."]],["Radost se dá sdílet.","Freude kann man teilen.","Joy can be shared.",["Radost lze sdílet."],["Freude lässt sich teilen."],["You can share joy."]],["Pomoc není slabost.","Hilfe ist keine Schwäche.","Help is not weakness.",[],["Hilfe ist kein Zeichen von Schwäche."],["Help is not a weakness.","Help isn't weakness."]],["Přátelství potřebuje péči.","Freundschaft braucht Pflege.","Friendship needs care.",["O přátelství je třeba pečovat."],["Freundschaft muss man pflegen."],["Friendship requires care."]],["Ne všechno má svou cenu.","Nicht alles hat seinen Preis.","Not everything has a price.",[],["Nicht alles hat einen Preis."],["Not everything comes at a price."]],["Činy jsou důležitější než slova.","Taten sind wichtiger als Worte.","Actions are more important than words.",["Skutky jsou důležitější než slova."],["Taten zählen mehr als Worte."],["Actions matter more than words.","Actions speak louder than words."]],["Zvědavost otevírá dveře.","Neugier öffnet Türen.","Curiosity opens doors.",[],["Neugierde öffnet Türen."],[]],["Znalosti dávají sílu.","Wissen gibt Kraft.","Knowledge gives strength.",["Vědomosti dávají sílu."],["Wissen verleiht Kraft."],["Knowledge gives you strength."]],["Všechno má svůj čas.","Alles hat seine Zeit.","Everything has its time.",[],[],["There is a time for everything."]],["Cesta je také cílem.","Auch der Weg ist ein Ziel.","The journey is also a destination.",["I cesta je cíl."],["Der Weg ist auch ein Ziel."],["The journey is a goal too."]],["Poslouchej své srdce.","Hör auf dein Herz.","Listen to your heart.",["Naslouchej svému srdci."],["Höre auf dein Herz."],["Follow your heart."]],["Dobrý den začíná úsměvem.","Ein guter Tag beginnt mit einem Lächeln.","A good day begins with a smile.",[],["Ein guter Tag fängt mit einem Lächeln an."],["A good day starts with a smile."]],["Zítra je další den.","Morgen ist ein neuer Tag.","Tomorrow is another day.",["Zítra je nový den."],["Morgen ist ein anderer Tag."],["Tomorrow is a new day."]],["Nevzdávej se příliš brzy.","Gib nicht zu früh auf.","Do not give up too soon.",["Nevzdávej to příliš brzy."],["Gib nicht allzu früh auf."],["Don't give up too soon.","Don't give up too early."]],["Každá otázka má smysl.","Jede Frage hat einen Sinn.","Every question has a purpose.",["Každá otázka má význam."],["Jede Frage ist sinnvoll."],["Every question has a meaning."]],["Věř ve své schopnosti.","Glaube an deine Fähigkeiten.","Believe in your abilities.",["Věř svým schopnostem."],["Glaub an deine Fähigkeiten."],["Trust your abilities."]],["Mluv méně a naslouchej více.","Sprich weniger und höre mehr zu.","Speak less and listen more.",["Mluv méně a více naslouchej.","Mluv míň a poslouchej víc."],["Rede weniger und hör mehr zu."],["Talk less and listen more."]],["Není ostuda požádat o pomoc.","Es ist keine Schande, um Hilfe zu bitten.","There is no shame in asking for help.",["Požádat o pomoc není ostuda."],["Um Hilfe zu bitten ist keine Schande."],["It's not a shame to ask for help.","Asking for help is nothing to be ashamed of."]],["Buď vděčný za malé věci.","Sei dankbar für kleine Dinge.","Be grateful for the little things.",["Buď vděčná za malé věci.","Buď vděčný za maličkosti.","Děkuj za malé věci."],["Sei dankbar für kleine Dinge."],["Be thankful for the small things."]],["Dobré věci potřebují čas.","Gute Dinge brauchen Zeit.","Good things take time.",[],["Gute Dinge benötigen Zeit."],["Good things need time."]],["Svět je plný možností.","Die Welt ist voller Möglichkeiten.","The world is full of possibilities.",["Svět je plný příležitostí."],["Die Welt steckt voller Möglichkeiten."],["The world is full of opportunities."]],["Každý člověk má svůj příběh.","Jeder Mensch hat seine Geschichte.","Everyone has a story.",["Každý má svůj příběh."],["Jeder hat seine eigene Geschichte."],["Everyone has their own story.","Every person has a story."]],["Nauč se říkat ne.","Lerne, Nein zu sagen.","Learn to say no.",["Nauč se říct ne."],["Lern, Nein zu sagen."],[]],["Štěstí není jen o penězích.","Glück hängt nicht nur vom Geld ab.","Happiness is not just about money.",["Štěstí není jen otázkou peněz."],["Glück ist nicht nur eine Frage des Geldes."],["Happiness isn't just about money.","Happiness is not only about money."]],["Nejdřív přemýšlej, potom mluv.","Denke zuerst nach, dann sprich.","Think first, then speak.",["Nejprve přemýšlej, pak mluv."],["Denk erst nach, dann rede.","Erst denken, dann sprechen."],["Think before you speak."]],["Přítomnost je dar.","Die Gegenwart ist ein Geschenk.","The present is a gift.",[],[],[]],["Učení nikdy nekončí.","Lernen hört nie auf.","Learning never ends.",["Člověk se učí celý život."],["Das Lernen endet nie.","Man lernt nie aus."],["You never stop learning."]],["Někdy je lepší počkat.","Manchmal ist es besser zu warten.","Sometimes it is better to wait.",[],[],["Sometimes it's better to wait."]],["Každý má právo na vlastní názor.","Jeder hat das Recht auf eine eigene Meinung.","Everyone has the right to their own opinion.",["Každý má právo na svůj názor."],["Jeder hat ein Recht auf seine eigene Meinung."],["Everyone is entitled to their own opinion."]],["Važ si svého času.","Schätze deine Zeit.","Value your time.",["Váž si svého času."],["Schätze deine eigene Zeit."],["Appreciate your time."]],["Zkušenost je dobrý učitel.","Erfahrung ist ein guter Lehrer.","Experience is a good teacher.",["Zkušenost je dobrým učitelem."],["Die Erfahrung ist ein guter Lehrer."],[]],["Otevřená mysl vidí více.","Ein offener Geist sieht mehr.","An open mind sees more.",["Otevřená mysl vidí víc."],[],["An open mind can see more."]],["Příležitost někdy přichází nečekaně.","Eine Chance kommt manchmal unerwartet.","An opportunity sometimes comes unexpectedly.",["Příležitost občas přijde nečekaně."],["Manchmal kommt eine Chance unerwartet."],["Sometimes an opportunity comes unexpectedly."]],["Požádej, když něco potřebuješ.","Bitte darum, wenn du etwas brauchst.","Ask when you need something.",["Když něco potřebuješ, požádej o to."],["Wenn du etwas brauchst, bitte darum."],["Ask for something when you need it."]],["Zítra můžeš začít znovu.","Morgen kannst du neu anfangen.","Tomorrow you can start again.",["Zítra můžeš začít odznova."],["Morgen kannst du noch einmal anfangen."],["You can start over tomorrow."]],["Moudrost začíná otázkou.","Weisheit beginnt mit einer Frage.","Wisdom begins with a question.",[],["Weisheit fängt mit einer Frage an."],["Wisdom starts with a question."]]];
+const wisdomNames={cs:'Čeština',de:'Deutsch',en:'English'};
+const wisdomLangs=['cs','de','en'];
+const wisdomIndex={cs:0,de:1,en:2};
+let wisdomFrom=language==='en'?'en':language, wisdomTo=language==='en'?'de':'en';
+try{
+ const pair=JSON.parse(localStorage.getItem('donausprint.wisdom.pair')||'null');
+ if(Array.isArray(pair)&&pair.length===2&&wisdomLangs.includes(pair[0])&&wisdomLangs.includes(pair[1])&&pair[0]!==pair[1]) [wisdomFrom,wisdomTo]=pair;
+}catch{}
+let wisdomRound=[],wisdomAt=0,wisdomHits=0,wisdomStreak=0,wisdomMaxStreak=0,wisdomAnswered=false,wisdomOutcome='',wisdomMisses=[];
+function wisdomNormalize(s){
+ return String(s).normalize('NFC').toLowerCase().replace(/[’‘`]/g,"'").replace(/[.,!?;:…"„“”«»()\[\]–—-]/g,' ').replace(/\s+/g,' ').trim();
+}
+function wisdomVariants(row,target){
+ const index=wisdomIndex[target];
+ return [row[index],...row[index+3]];
+}
+function wisdomPairKey(){return wisdomFrom+'-'+wisdomTo;}
+function wisdomDate(){
+ const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function wisdomRecordKey(daily=false){return 'donausprint.wisdom.'+(daily?'daily.'+marketKey+'.'+wisdomDate()+'.':'best.')+wisdomPairKey();}
+function wisdomRead(key){try{const n=localStorage.getItem(key);return n===null?null:Math.max(0,Math.min(10,Number(n)||0));}catch{return null;}}
+function wisdomRecords(){
+ const daily=wisdomRead(wisdomRecordKey(true)),best=wisdomRead(wisdomRecordKey());
+ byId('daily').textContent=daily===null?'–':daily+' / 10';
+ byId('best').textContent=best===null?'–':best+' / 10';
+ localizedText('dailyStatus',()=>localize('Lokaler Tagesrekord · auf diesem Gerät'));
+ localizedText('bonusGoal',()=>localize('Rekord gilt für diese Sprachrichtung.'));
+}
+function wisdomWriteRecords(){
+ for(const daily of [false,true]){const key=wisdomRecordKey(daily);try{const old=wisdomRead(key);if(old===null||wisdomHits>old)localStorage.setItem(key,String(wisdomHits));}catch{}}
+ wisdomRecords();
+}
+function wisdomSetPair(from,to){
+ if(!wisdomLangs.includes(from)||!wisdomLangs.includes(to)||from===to)return;
+ wisdomFrom=from;wisdomTo=to;
+ byId('wisdomFrom').value=from;byId('wisdomTo').value=to;
+ try{localStorage.setItem('donausprint.wisdom.pair',JSON.stringify([from,to]));}catch{}
+ if(mode==='wisdom')wisdomRecords();
+}
+function wisdomSetup(){
+ state='ready';stage.dataset.playing='false';keys.clear();activeRun=null;
+ byId('wisdomSetup').hidden=false;
+ byId('wisdomPractice').hidden=true;byId('wisdomResult').hidden=true;
+ byId('resetRound').hidden=true;byId('ready').hidden=true;byId('result').hidden=true;byId('hud').hidden=true;
+ wisdomSetPair(wisdomFrom,wisdomTo);
+}
+function startWisdom(){
+ if(mode!=='wisdom')return;
+ wisdomRound=wisdomBank.slice();
+ for(let i=wisdomRound.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[wisdomRound[i],wisdomRound[j]]=[wisdomRound[j],wisdomRound[i]];}
+ wisdomRound=wisdomRound.slice(0,10);
+ wisdomAt=0;wisdomHits=0;wisdomStreak=0;wisdomMaxStreak=0;wisdomMisses=[];
+ state='race';stage.dataset.playing='true';keys.clear();activeRun=null;
+ byId('wisdomSetup').hidden=true;byId('wisdomPractice').hidden=false;byId('wisdomResult').hidden=true;
+ byId('resetRound').hidden=false;byId('ready').hidden=true;byId('hud').hidden=true;
+ wisdomQuestion();
+}
+function wisdomQuestion(){
+ wisdomAnswered=false;wisdomOutcome='';
+ const row=wisdomRound[wisdomAt],input=byId('wisdomInput');
+ byId('wisdomQuestion').textContent=row[wisdomIndex[wisdomFrom]];
+ byId('wisdomQuestion').lang=wisdomFrom;
+ input.value='';input.readOnly=false;input.lang=wisdomTo;
+ byId('wisdomDirection').textContent=wisdomNames[wisdomFrom]+' → '+wisdomNames[wisdomTo];
+ byId('wisdomFeedback').hidden=true;byId('wisdomNext').hidden=true;byId('wisdomCheckActions').hidden=false;
+ byId('wisdomProgress').value=wisdomAt;
+ refreshWisdomText();
+}
+function refreshWisdomText(){
+ if(state==='race'&&wisdomRound.length){
+  byId('wisdomNumber').textContent=localize('Satz {0} von {1}',wisdomAt+1,wisdomRound.length);
+  byId('wisdomCorrect').textContent=localize('{0} richtig',wisdomHits);
+  byId('wisdomStreak').textContent=localize('Serie: {0}',wisdomStreak);
+  byId('wisdomNext').textContent=localize(wisdomAt===wisdomRound.length-1?'Ergebnis anzeigen':'Weiter');
+  if(wisdomOutcome)byId('wisdomFeedbackTitle').textContent=localize(wisdomOutcome==='correct'?'Richtig!':wisdomOutcome==='reveal'?'Auflösung':'Noch nicht erkannt. Vergleiche mit dem Beispiel.');
+ }else if(state==='result'){
+  byId('wisdomResultScore').textContent=localize('{0} von {1} richtig',wisdomHits,wisdomRound.length);
+  byId('wisdomResultStreak').textContent=localize('Längste Serie: {0}',wisdomMaxStreak);
+  if(!wisdomMisses.length)byId('wisdomReview').textContent=localize('Alle Sätze richtig – sehr gut!');
+ }
+}
+function wisdomCheck(reveal=false){
+ if(mode!=='wisdom'||state!=='race'||wisdomAnswered)return;
+ const input=byId('wisdomInput'),answer=wisdomNormalize(input.value);
+ if(!reveal&&!answer){input.focus();return;}
+ const row=wisdomRound[wisdomAt],variants=wisdomVariants(row,wisdomTo);
+ const correct=!reveal&&variants.some(v=>wisdomNormalize(v)===answer);
+ wisdomAnswered=true;wisdomOutcome=correct?'correct':reveal?'reveal':'miss';
+ if(correct){wisdomHits++;wisdomStreak++;wisdomMaxStreak=Math.max(wisdomMaxStreak,wisdomStreak);}
+ else{wisdomStreak=0;wisdomMisses.push(row);}
+ byId('wisdomFeedback').dataset.correct=String(correct);
+ byId('wisdomFeedback').hidden=false;
+ byId('wisdomAnswer').textContent=variants[0];byId('wisdomAnswer').lang=wisdomTo;
+ input.readOnly=true;
+ byId('wisdomCheckActions').hidden=true;byId('wisdomNext').hidden=false;
+ byId('wisdomProgress').value=wisdomAt+1;
+ refreshWisdomText();
+ byId('wisdomNext').focus({preventScroll:true});
+}
+function finishWisdom(){
+ state='result';stage.dataset.playing='false';byId('resetRound').hidden=true;
+ byId('wisdomPractice').hidden=true;byId('wisdomResult').hidden=false;
+ runs++;byId('runs').textContent=runs;
+ wisdomWriteRecords();
+ const review=byId('wisdomReview');review.replaceChildren();
+ byId('wisdomReviewTitle').hidden=!wisdomMisses.length;
+ for(const row of wisdomMisses){
+  const item=document.createElement('div'),question=document.createElement('p'),answer=document.createElement('p');
+  question.textContent=row[wisdomIndex[wisdomFrom]];question.lang=wisdomFrom;question.className='quiet';
+  answer.textContent=row[wisdomIndex[wisdomTo]];answer.lang=wisdomTo;answer.className='wisdomAnswer';
+  item.append(question,answer);review.append(item);
+ }
+ refreshWisdomText();
+ byId('wisdomAgain').focus({preventScroll:true});
+}
+function wisdomNext(){
+ if(mode!=='wisdom'||state!=='race'||!wisdomAnswered)return;
+ wisdomAt++;if(wisdomAt>=wisdomRound.length)finishWisdom();else{wisdomQuestion();byId('wisdomInput').focus({preventScroll:true});}
+}
+byId('wisdomFrom').addEventListener('change',e=>wisdomSetPair(e.target.value,e.target.value===wisdomTo?wisdomFrom:wisdomTo));
+byId('wisdomTo').addEventListener('change',e=>wisdomSetPair(e.target.value===wisdomFrom?wisdomTo:wisdomFrom,e.target.value));
+byId('wisdomSwap').addEventListener('click',()=>wisdomSetPair(wisdomTo,wisdomFrom));
+byId('wisdomStart').addEventListener('click',startWisdom);
+byId('wisdomAgain').addEventListener('click',startWisdom);
+byId('wisdomChange').addEventListener('click',wisdomSetup);
+byId('wisdomResultChange').addEventListener('click',wisdomSetup);
+byId('wisdomForm').addEventListener('submit',e=>{e.preventDefault();wisdomCheck();});
+byId('wisdomReveal').addEventListener('click',()=>wisdomCheck(true));
+byId('wisdomNext').addEventListener('click',wisdomNext);
+byId('wisdomInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();wisdomCheck();}});
+
 byId('language').addEventListener('change',event=>applyLanguage(event.target.value));
 loadTraffic();
 const params=new URLSearchParams(location.search);
