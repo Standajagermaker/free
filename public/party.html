@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111a2b">
+<title>Feel Free · Party Arena</title>
+<link rel="stylesheet" href="/party.css">
+<script defer src="/party-engine.js"></script>
+<script defer src="/party.js"></script>
+</head>
+<body>
+<main id="lobby" class="lobby">
+  <header class="site-header">
+    <a class="home-link" href="/" data-i18n="home">‹ Feel Free</a>
+    <select id="language" aria-label="Language"><option value="cs">Čeština</option><option value="de">Deutsch</option><option value="en">English</option></select>
+  </header>
+  <div class="page-title"><div class="brand">FEEL FREE</div><h1>Party <span>Arena</span></h1><p data-i18n="intro">Five quick games. One device. You versus your friends.</p></div>
+  <section class="player-panel" aria-labelledby="playersTitle">
+    <h2 id="playersTitle" data-i18n="players">Players</h2>
+    <div class="count-picker" role="group" id="countPicker" aria-label="Players">
+      <button type="button" data-count="2" aria-pressed="true">2</button><button type="button" data-count="3" aria-pressed="false">3</button><button type="button" data-count="4" aria-pressed="false">4</button>
+    </div>
+    <div class="player-legend" id="playerLegend"></div>
+  </section>
+  <h2 class="game-list-heading" data-i18n="choose">Choose a game</h2>
+  <section id="gameList" class="game-list" aria-label="Games"></section>
+  <p class="quiet" data-i18n="deviceHint">Put the phone on the table. Each player gets a color and their own touch button.</p>
+</main>
+<section id="game" class="game-screen" aria-label="Party Arena" hidden>
+  <header class="game-toolbar">
+    <button id="leaveBtn" class="tool-button" type="button" data-i18n="menu">‹ Menu</button>
+    <div class="game-title" id="activeTitle">Turbo Tap</div>
+    <button id="resetBtn" class="tool-button icon-button" type="button" title="Restart" aria-label="Restart">↻</button>
+    <button id="pauseBtn" class="tool-button icon-button" type="button" title="Pause" aria-label="Pause">Ⅱ</button>
+  </header>
+  <div id="topPads" class="pads top-pads"></div>
+  <div id="arena" class="arena">
+    <div class="arena-header"><span id="statusText"></span><strong id="clockText"></strong></div>
+    <div class="canvas-wrap" id="canvasWrap"><canvas id="canvas" aria-hidden="true"></canvas></div>
+    <p id="actionHint" class="action-hint"></p>
+    <div class="overlay" id="overlay" hidden>
+      <div class="overlay-card">
+        <h2 id="overlayTitle"></h2>
+        <p id="overlayText"></p>
+        <div id="resultScores" class="result-scores" hidden></div>
+        <div id="overlayButtons" class="overlay-buttons" hidden>
+          <button type="button" id="overlayPrimary" class="primary">Play again</button>
+          <button type="button" id="overlaySecondary" data-i18n="backMenu" class="secondary">Game menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="bottomPads" class="pads bottom-pads"></div>
+</section>
+</body>
+</html>

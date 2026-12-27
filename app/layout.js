@@ -93,6 +93,7 @@ export default function RootLayout({children}){
     <a href="/go/index.html" style={{...navLink,background:"#c8f76a",color:"#161914",borderColor:"#161914"}}>GO! · 24h Challenge</a>
     <a href="/personality" style={{...navLink,background:"#102d38",color:"#fff",borderColor:"#102d38"}}>Human Profile Index</a>
     <a href="/mindmix" style={{...navLink,background:"#111b31",color:"#c8f76a",borderColor:"#111b31"}}>MindMix · Puzzle Arcade</a>
+    <a href="/party.html" style={{...navLink,background:"#23344c",color:"#bbf075",borderColor:"#23344c"}}>Party Arena · 2–4</a>
     <a href="/trips" style={navLink}>Trips</a>
     <a href="/statistics" style={navLink}>Stats</a>
     <a href="/bmw-crm" style={navLink} lang="cs">BMW · Kusovník a CRM</a>
