@@ -46,6 +46,10 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 .top{gap:10px}.topTools{display:flex;align-items:center;justify-content:flex-end;gap:12px}.topTools select{min-height:44px;padding:8px 10px;background:#222330;color:var(--ink);border:1px solid #676171;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}.topTools select:focus-visible{outline:2px solid #fff;outline-offset:3px}
 html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,63px);overflow-wrap:anywhere}
 @media(max-width:420px){.top{align-items:flex-start}.topTools{display:grid;justify-items:end;gap:3px}.topTools a{order:2}.topTools select{font-size:16px}}
+/* A clearly reachable reset during a round, without covering the game or HUD. */
+#resetRound{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
+#resetRound span[aria-hidden]{font-size:20px;line-height:1}
+@media(max-width:590px){.stage[data-playing="true"] + .caption{gap:6px 10px}.stage[data-playing="true"] + .caption>p:not(:first-child){flex-basis:100%}.stage[data-playing="true"] + .caption>p:first-child{flex:1;min-width:0}}
 </style>
 </head>
 <body>
@@ -125,7 +129,7 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <div class="actions"><button type="button" class="primary" id="restart">Nochmal fahren</button><button type="button" class="secondary" id="offer">So funktioniert die Aktion</button></div>
 </section></div>
 </div>
-<div class="caption"><p><strong id="captionTitle">Donautal</strong> <span class="quiet" id="captionDetail">· 2,4 km</span></p><p class="quiet" id="raceControls"><kbd>←</kbd> <kbd>→</kbd> Lenken &nbsp; <kbd>↑</kbd> Boost &nbsp; <kbd>↓</kbd> Bremsen</p><p class="quiet" id="hotelControls" hidden><span class="hotelKeyHint"><kbd>←</kbd> <kbd>→</kbd> Korb bewegen</span><span class="hotelTouchHint">Ziehe den Korb mit dem Finger.</span></p><p class="quiet" id="arcadeControls" hidden></p></div>
+<div class="caption"><p><strong id="captionTitle">Donautal</strong> <span class="quiet" id="captionDetail">· 2,4 km</span></p><button id="resetRound" class="secondary compact" type="button" title="Laufende Runde neu starten" hidden><span aria-hidden="true">↻</span><span>Neu starten</span></button><p class="quiet" id="raceControls"><kbd>←</kbd> <kbd>→</kbd> Lenken &nbsp; <kbd>↑</kbd> Boost &nbsp; <kbd>↓</kbd> Bremsen</p><p class="quiet" id="hotelControls" hidden><span class="hotelKeyHint"><kbd>←</kbd> <kbd>→</kbd> Korb bewegen</span><span class="hotelTouchHint">Ziehe den Korb mit dem Finger.</span></p><p class="quiet" id="arcadeControls" hidden></p></div>
 </article>
 <aside aria-label="Streckeninformationen">
 <section class="box card">
@@ -173,6 +177,8 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 const byId = id => document.getElementById(id);
 // Presentation-only translations. Game IDs, scoring, orders, sponsor names and API contracts remain unchanged.
 const languageDictionary = {
+  "Neu starten": {"cs":"Začít znovu","en":"Restart"},
+  "Laufende Runde neu starten": {"cs":"Spustit rozehrané kolo od začátku","en":"Restart the current round"},
   "Donausprint – Lokale Spiele": {
     "cs": "Donausprint – místní hry",
     "en": "Donausprint – local games"
@@ -1848,7 +1854,9 @@ function startRace(){
   laundryPointer=null;
   nextDrop=.2;
   state='race';
+  previous=null;
   stage.dataset.playing='true';
+  byId('resetRound').hidden=false;
   byId('ready').hidden=true;
   byId('result').hidden=true;
   byId('hud').hidden=false;
@@ -1917,6 +1925,7 @@ function finishRace(completed=true){
 }
 function showResult(){
   stage.dataset.playing='false';
+  byId('resetRound').hidden=true;
   laundryPointer=null;
   byId('timeChange').hidden=true;
   byId('arcade').hidden=true;
@@ -2004,6 +2013,8 @@ function loop(timestamp){
   requestAnimationFrame(loop);
 }
 for(const id of ['start','restart']) byId(id).addEventListener('click',startRace);
+// An abandoned round is not finished or saved: startRace replaces its run token.
+byId('resetRound').addEventListener('click',()=>{if(state==='race'&&!byId('settings').open) startRace();});
 addEventListener('keydown',event => {
   if(state!=='race' || byId('settings').open) return;
   if(mode==='aqua'){
@@ -2071,6 +2082,7 @@ for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
 }
 function selectMode(next, name){
   mode=next;
+  byId('resetRound').hidden=true;
   hideReward();
   byId('timeChange').hidden=true;
   stage.dataset.game=mode;
