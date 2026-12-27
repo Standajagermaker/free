@@ -43,11 +43,14 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 @media(max-width:590px){.swimControls{inset:auto 3% 3%;padding:7px;gap:5px}}
 
 .traffic{display:flex;flex-wrap:wrap;gap:6px 17px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.traffic strong{color:var(--ink)}.traffic span{white-space:nowrap}
+.top{gap:10px}.topTools{display:flex;align-items:center;justify-content:flex-end;gap:12px}.topTools select{min-height:44px;padding:8px 10px;background:#222330;color:var(--ink);border:1px solid #676171;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}.topTools select:focus-visible{outline:2px solid #fff;outline-offset:3px}
+html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,63px);overflow-wrap:anywhere}
+@media(max-width:420px){.top{align-items:flex-start}.topTools{display:grid;justify-items:end;gap:3px}.topTools a{order:2}.topTools select{font-size:16px}}
 </style>
 </head>
 <body>
 <main>
-<header class="top"><div class="brand">DONAU<b>SPRINT</b></div><a class="quiet" href="/">Feel Free 2</a></header>
+<header class="top"><div class="brand">DONAU<b>SPRINT</b></div><div class="topTools"><a class="quiet" href="/">Feel Free 2</a><select id="language" aria-label="Sprache"><option value="de">Deutsch</option><option value="cs">Čeština</option><option value="en">English</option></select></div></header>
 <section class="box discovery" aria-label="Spiele in deiner Nähe">
 <h1 style="font-size:clamp(20px,4vw,27px);margin:0">Spiele in deiner Nähe</h1>
 <p>Ein neues Spieleportal für lokale Kampagnen. Wähle dein Land und deine PLZ, um in deiner Stadt um den Tagesrekord zu spielen.</p>
@@ -168,6 +171,803 @@ dialog{max-width:min(440px,calc(100% - 24px));width:100%;padding:22px;border:1px
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
+// Presentation-only translations. Game IDs, scoring, orders, sponsor names and API contracts remain unchanged.
+const languageDictionary = {
+  "Donausprint – Lokale Spiele": {
+    "cs": "Donausprint – místní hry",
+    "en": "Donausprint – local games"
+  },
+  "Sprache": {
+    "cs": "Jazyk",
+    "en": "Language"
+  },
+  "Spiele in deiner Nähe": {
+    "cs": "Hry ve Tvém okolí",
+    "en": "Games near you"
+  },
+  "Ein neues Spieleportal für lokale Kampagnen. Wähle dein Land und deine PLZ, um in deiner Stadt um den Tagesrekord zu spielen.": {
+    "cs": "Herní portál pro místní akce. Vyber zemi a PSČ a soutěž ve svém městě o denní rekord.",
+    "en": "A gaming portal for local campaigns. Choose your country and postal code to compete for the daily record in your city."
+  },
+  "Land": {
+    "cs": "Země",
+    "en": "Country"
+  },
+  "Deutschland": {
+    "cs": "Německo",
+    "en": "Germany"
+  },
+  "Österreich": {
+    "cs": "Rakousko",
+    "en": "Austria"
+  },
+  "Tschechien": {
+    "cs": "Česko",
+    "en": "Czechia"
+  },
+  "Postleitzahl": {
+    "cs": "PSČ",
+    "en": "Postal code"
+  },
+  "z. B. 94469": {
+    "cs": "např. 301 00",
+    "en": "e.g. 94469"
+  },
+  "Spiele finden": {
+    "cs": "Najít hry",
+    "en": "Find games"
+  },
+  "Branche": {
+    "cs": "Obor",
+    "en": "Category"
+  },
+  "Alle Branchen": {
+    "cs": "Všechny obory",
+    "en": "All categories"
+  },
+  "Auto & Kart": {
+    "cs": "Auta a motokáry",
+    "en": "Cars & karting"
+  },
+  "Hotel": {
+    "cs": "Hotel",
+    "en": "Hotel"
+  },
+  "Gastronomie": {
+    "cs": "Gastronomie",
+    "en": "Food & drink"
+  },
+  "Einzelhandel": {
+    "cs": "Maloobchod",
+    "en": "Retail"
+  },
+  "Sport & Freizeit": {
+    "cs": "Sport a volný čas",
+    "en": "Sports & leisure"
+  },
+  "Gaming & Arcade": {
+    "cs": "Videohry a arkády",
+    "en": "Gaming & arcade"
+  },
+  "Schwimmbad & Erlebnisbad": {
+    "cs": "Bazény a aquaparky",
+    "en": "Pools & water parks"
+  },
+  "Besucherzähler": {
+    "cs": "Počítadlo návštěv",
+    "en": "Visitor counter"
+  },
+  "Seit Start des Zählers. Aufrufe zählen jedes Neuladen, Besucher werden pro Browser gezählt.": {
+    "cs": "Od spuštění počítadla. Každé načtení je zobrazení, návštěvníci se počítají podle prohlížeče.",
+    "en": "Since the counter started. Every reload counts as a page view; visitors are counted per browser."
+  },
+  "Besucher (Browser)": {
+    "cs": "Návštěvníci (prohlížeče)",
+    "en": "Visitors (browsers)"
+  },
+  "Seitenaufrufe": {
+    "cs": "Zobrazení stránky",
+    "en": "Page views"
+  },
+  "Demo-Orte: DE 94469 und 94315 · AT 4020 · CZ 301 00": {
+    "cs": "Ukázková města: DE 94469 a 94315 · AT 4020 · CZ 301 00",
+    "en": "Demo locations: DE 94469 and 94315 · AT 4020 · CZ 301 00"
+  },
+  "Spiel wählen": {
+    "cs": "Vybrat hru",
+    "en": "Choose game"
+  },
+  "Rennspiel": {
+    "cs": "Hra",
+    "en": "Game"
+  },
+  "ZEIT": {
+    "cs": "ČAS",
+    "en": "TIME"
+  },
+  "RESTZEIT": {
+    "cs": "ZBÝVAJÍCÍ ČAS",
+    "en": "TIME LEFT"
+  },
+  "TEMPO": {
+    "cs": "RYCHLOST",
+    "en": "SPEED"
+  },
+  "STRECKE": {
+    "cs": "VZDÁLENOST",
+    "en": "DISTANCE"
+  },
+  "Streckenfortschritt": {
+    "cs": "Postup na trati",
+    "en": "Course progress"
+  },
+  "Minispiel": {
+    "cs": "Minihra",
+    "en": "Minigame"
+  },
+  "Zeit für die aktuelle Aufgabe": {
+    "cs": "Čas na aktuální úkol",
+    "en": "Time for current task"
+  },
+  "Schießen": {
+    "cs": "Střílet",
+    "en": "Shoot"
+  },
+  "Schwimmzüge": {
+    "cs": "Plavecké záběry",
+    "en": "Swimming strokes"
+  },
+  "Abwechselnd links und rechts": {
+    "cs": "Střídej levou a pravou",
+    "en": "Alternate left and right"
+  },
+  "Geschwommene Strecke": {
+    "cs": "Uplavaná vzdálenost",
+    "en": "Distance swum"
+  },
+  "Links": {
+    "cs": "Vlevo",
+    "en": "Left"
+  },
+  "Rechts": {
+    "cs": "Vpravo",
+    "en": "Right"
+  },
+  "Bremse": {
+    "cs": "Brzda",
+    "en": "Brake"
+  },
+  "Boost": {
+    "cs": "Zrychlení",
+    "en": "Boost"
+  },
+  "Lenken": {
+    "cs": "Řízení",
+    "en": "Steer"
+  },
+  "Bremsen": {
+    "cs": "Brzdit",
+    "en": "Brake"
+  },
+  "Korb bewegen": {
+    "cs": "Pohyb koše",
+    "en": "Move basket"
+  },
+  "Ziehe den Korb mit dem Finger.": {
+    "cs": "Posouvej koš prstem.",
+    "en": "Drag the basket with your finger."
+  },
+  "Strecke · Donautal": {
+    "cs": "Trať · údolí Dunaje",
+    "en": "Course · Danube Valley"
+  },
+  "Donautal": {
+    "cs": "Údolí Dunaje",
+    "en": "Danube Valley"
+  },
+  "2,4 km gegen die Uhr. Halte die Ideallinie.": {
+    "cs": "2,4 km na čas. Drž ideální stopu.",
+    "en": "2.4 km against the clock. Stay on the racing line."
+  },
+  "2,4 km": {
+    "cs": "2,4 km",
+    "en": "2.4 km"
+  },
+  "· 2,4 km": {
+    "cs": "· 2,4 km",
+    "en": "· 2.4 km"
+  },
+  "Rennen starten": {
+    "cs": "Spustit závod",
+    "en": "Start race"
+  },
+  "Runde starten": {
+    "cs": "Spustit hru",
+    "en": "Start game"
+  },
+  "Demo · Knacke die Bonusmarke für deinen QR-Code.": {
+    "cs": "Demo · Překonej bonusovou hranici a získej QR kód.",
+    "en": "Demo · Beat the bonus target to earn your QR code."
+  },
+  "Ziel erreicht": {
+    "cs": "Cíl dosažen",
+    "en": "Finish reached"
+  },
+  "QR-Code zum Demo-Rabatt": {
+    "cs": "QR kód ukázkové slevy",
+    "en": "QR code for demo discount"
+  },
+  "Hut ab! Respekt – Belohnung verdient.": {
+    "cs": "Klobouk dolů! Odměnu sis zasloužil/a.",
+    "en": "Hats off! You've earned a reward."
+  },
+  "10 % · Demo-Gutschein": {
+    "cs": "10 % · ukázkový poukaz",
+    "en": "10% · demo voucher"
+  },
+  "Gutschein öffnen": {
+    "cs": "Otevřít poukaz",
+    "en": "Open voucher"
+  },
+  "Nochmal fahren": {
+    "cs": "Jet znovu",
+    "en": "Race again"
+  },
+  "Nochmal spielen": {
+    "cs": "Hrát znovu",
+    "en": "Play again"
+  },
+  "So funktioniert die Aktion": {
+    "cs": "Jak akce funguje",
+    "en": "How the promotion works"
+  },
+  "Streckeninformationen": {
+    "cs": "Informace o hře",
+    "en": "Game information"
+  },
+  "Spielpartner": {
+    "cs": "Partner hry",
+    "en": "Game partner"
+  },
+  "Anpassen": {
+    "cs": "Upravit",
+    "en": "Edit"
+  },
+  "WERBEPLATZ · DEMO": {
+    "cs": "REKLAMA · DEMO",
+    "en": "AD SPACE · DEMO"
+  },
+  "Firmenname und Farbe erscheinen im Spiel und auf der Ergebnisseite.": {
+    "cs": "Název firmy a barva se zobrazí ve hře a u výsledků.",
+    "en": "The company name and color appear in the game and on the results screen."
+  },
+  "Tagesrekord": {
+    "cs": "Denní rekord",
+    "en": "Daily record"
+  },
+  "Lädt …": {
+    "cs": "Načítání…",
+    "en": "Loading…"
+  },
+  "Bestzeit": {
+    "cs": "Nejlepší čas",
+    "en": "Best time"
+  },
+  "Rekord": {
+    "cs": "Rekord",
+    "en": "Record"
+  },
+  "Auf diesem Gerät": {
+    "cs": "Na tomto zařízení",
+    "en": "On this device"
+  },
+  "Demo-Statistik": {
+    "cs": "Demo statistiky",
+    "en": "Demo statistics"
+  },
+  "Abgeschlossen": {
+    "cs": "Dokončeno",
+    "en": "Completed"
+  },
+  "Angebot geöffnet": {
+    "cs": "Otevřené nabídky",
+    "en": "Offers opened"
+  },
+  "Für diese Sitzung im Browser.": {
+    "cs": "Za tuto relaci v prohlížeči.",
+    "en": "For this browser session."
+  },
+  "Spielpartner anpassen": {
+    "cs": "Upravit partnera hry",
+    "en": "Edit game partner"
+  },
+  "Firmenname": {
+    "cs": "Název firmy",
+    "en": "Company name"
+  },
+  "Werbefarbe": {
+    "cs": "Barva reklamy",
+    "en": "Advertising color"
+  },
+  "Abbrechen": {
+    "cs": "Zrušit",
+    "en": "Cancel"
+  },
+  "Übernehmen": {
+    "cs": "Uložit",
+    "en": "Apply"
+  },
+  "Für den QR-Code zählt die Bonusmarke der aktuellen Runde. Der Tagesrekord ist eine eigene Wertung. Bei einer echten Partneraktion entscheidet der Anbieter über Rabatt, Gültigkeit und Bedingungen.": {
+    "cs": "Pro QR kód rozhoduje bonusová hranice aktuálního kola. Denní rekord se hodnotí zvlášť. U skutečné partnerské akce určuje slevu, platnost a podmínky poskytovatel.",
+    "en": "The QR code is awarded based on the bonus target for the current round. The daily record is a separate ranking. For a real promotion, the partner sets the discount, validity and terms."
+  },
+  "Demo-Gutscheine sind bei Partnern nicht einlösbar.": {
+    "cs": "Ukázkové poukazy nelze u partnerů uplatnit.",
+    "en": "Demo vouchers cannot be redeemed with partners."
+  },
+  "Schließen": {
+    "cs": "Zavřít",
+    "en": "Close"
+  },
+  "Sammle Zeitboni auf der Ideallinie und weiche den Pylonen aus. Erreiche das Ziel vor Ablauf der Zeit.": {
+    "cs": "Sbírej časové bonusy na ideální stopě a vyhýbej se kuželům. Dojeď do cíle včas.",
+    "en": "Collect time bonuses on the racing line and dodge cones. Reach the finish before time runs out."
+  },
+  "auf die ausgewählte Partnerleistung": {
+    "cs": "na vybranou službu partnera",
+    "en": "off a selected partner service"
+  },
+  "Wäschefang": {
+    "cs": "Chytání prádla",
+    "en": "Laundry catch"
+  },
+  "WÄSCHE<br>FANG": {
+    "cs": "CHYŤ<br>PRÁDLO",
+    "en": "LAUNDRY<br>CATCH"
+  },
+  "Fang Wäsche für +0,65 s. Flaschen, Schuhe und Dosen kosten 3 s. Mit jedem Punkt steigt das Tempo.": {
+    "cs": "Chyť prádlo a získej +0,65 s. Lahve, boty a plechovky Tě stojí 3 s. S každým bodem se hra zrychluje.",
+    "en": "Catch laundry for +0.65 s. Bottles, shoes and cans cost 3 s. The pace increases with every point."
+  },
+  "30 Sekunden Startzeit": {
+    "cs": "30 sekund na začátku",
+    "en": "30 seconds to start"
+  },
+  "auf die nächste Direktbuchung": {
+    "cs": "na další přímou rezervaci",
+    "en": "off your next direct booking"
+  },
+  "GEFANGEN": {
+    "cs": "CHYCENO",
+    "en": "CAUGHT"
+  },
+  "FEHLGRIFFE": {
+    "cs": "CHYBY",
+    "en": "MISTAKES"
+  },
+  "Bestellstress": {
+    "cs": "Objednávkový stres",
+    "en": "Order rush"
+  },
+  "BESTELL<br>STRESS": {
+    "cs": "OBJEDNÁVKY<br>VE SPĚCHU",
+    "en": "ORDER<br>RUSH"
+  },
+  "Serviere in der richtigen Reihenfolge. Ganze Bons bringen Zeit, Fehler und verpasste Bestellungen kosten Zeit.": {
+    "cs": "Obsluhuj ve správném pořadí. Hotové objednávky přidají čas, chyby a zmeškané objednávky ho ubírají.",
+    "en": "Serve items in the correct order. Completed orders add time; mistakes and missed orders cost time."
+  },
+  "30 Sekunden": {
+    "cs": "30 sekund",
+    "en": "30 seconds"
+  },
+  "auf die nächste Bestellung": {
+    "cs": "na další objednávku",
+    "en": "off your next order"
+  },
+  "BESTELLT": {
+    "cs": "OBJEDNÁVKY",
+    "en": "ORDERS"
+  },
+  "FEHLER": {
+    "cs": "CHYBY",
+    "en": "ERRORS"
+  },
+  "Anklicken oder Tasten 1–6": {
+    "cs": "Klepni nebo stiskni 1–6",
+    "en": "Tap or press keys 1–6"
+  },
+  "Kassenblitz": {
+    "cs": "Rychlá pokladna",
+    "en": "Checkout blitz"
+  },
+  "KASSEN<br>BLITZ": {
+    "cs": "RYCHLÁ<br>POKLADNA",
+    "en": "CHECKOUT<br>BLITZ"
+  },
+  "Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.": {
+    "cs": "Naskenuj všechny položky z nákupního seznamu. Objednávky rostou až na pět položek a času ubývá.",
+    "en": "Scan every item on the shopping list. Orders grow to five items while time per order gets shorter."
+  },
+  "auf den nächsten Einkauf": {
+    "cs": "na další nákup",
+    "en": "off your next purchase"
+  },
+  "ARTIKEL": {
+    "cs": "POLOŽKY",
+    "en": "ITEMS"
+  },
+  "Elfmeter": {
+    "cs": "Penalty",
+    "en": "Penalty shootout"
+  },
+  "ELF<br>METER": {
+    "cs": "PENALTY",
+    "en": "PENALTY<br>SHOOTOUT"
+  },
+  "Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.": {
+    "cs": "Tref se do zeleného pole. Góly přidají čas, chyby ho ubírají a pole se zmenšuje.",
+    "en": "Hit the green zone. Goals add time, misses cost time, and the zone gets smaller."
+  },
+  "10 Schüsse · 18 Sekunden Startzeit": {
+    "cs": "10 střel · 18 sekund na začátku",
+    "en": "10 shots · 18 seconds to start"
+  },
+  "auf den nächsten Eintritt": {
+    "cs": "na další vstup",
+    "en": "off your next admission"
+  },
+  "TORE": {
+    "cs": "GÓLY",
+    "en": "GOALS"
+  },
+  "VERSUCHE": {
+    "cs": "POKUSY",
+    "en": "ATTEMPTS"
+  },
+  "Schaltfläche Schießen oder Leertaste": {
+    "cs": "Tlačítko Střílet nebo mezerník",
+    "en": "Shoot button or spacebar"
+  },
+  "Lenke das Raumschiff, stoppe die immer schnelleren Drohnen und weiche ihren Schüssen aus. Dein Schiff feuert automatisch.": {
+    "cs": "Ovládej vesmírnou loď, zastav stále rychlejší drony a vyhýbej se střelám. Tvá loď střílí automaticky.",
+    "en": "Steer your spaceship, stop increasingly fast drones and dodge their shots. Your ship fires automatically."
+  },
+  "32 Sekunden Startzeit": {
+    "cs": "32 sekund na začátku",
+    "en": "32 seconds to start"
+  },
+  "auf die nächste Spielsession": {
+    "cs": "na další herní relaci",
+    "en": "off your next gaming session"
+  },
+  "TREFFER": {
+    "cs": "ZÁSAHY",
+    "en": "HITS"
+  },
+  "VERLUSTE": {
+    "cs": "ZTRÁTY",
+    "en": "LOSSES"
+  },
+  "Links/rechts steuern · auf dem Handy ziehen": {
+    "cs": "Ovládej vlevo/vpravo · na mobilu táhni prstem",
+    "en": "Steer left/right · drag on mobile"
+  },
+  "Klicke oder tippe links und rechts im Wechsel. Jeder gültige Zug bringt 4 Meter. Die schnellste Zeit über 100 Meter gewinnt.": {
+    "cs": "Střídej klepnutí vlevo a vpravo. Každý platný záběr přidá 4 metry. Vyhrává nejlepší čas na 100 metrů.",
+    "en": "Alternate left and right taps. Each valid stroke adds 4 meters. The fastest 100-meter time wins."
+  },
+  "100 m Kraul": {
+    "cs": "100 m kraul",
+    "en": "100 m freestyle"
+  },
+  "METER": {
+    "cs": "METRY",
+    "en": "METERS"
+  },
+  "Zwei Tasten für die Daumen · am PC Maustasten im Becken oder Pfeiltasten": {
+    "cs": "Dvě tlačítka pro palce · na PC tlačítka myši v bazénu nebo šipky",
+    "en": "Two thumb buttons · on PC use mouse buttons in the pool or arrow keys"
+  },
+  "Kaffee": {
+    "cs": "Káva",
+    "en": "Coffee"
+  },
+  "Kuchen": {
+    "cs": "Dort",
+    "en": "Cake"
+  },
+  "Tee": {
+    "cs": "Čaj",
+    "en": "Tea"
+  },
+  "Waffel": {
+    "cs": "Vafle",
+    "en": "Waffle"
+  },
+  "Saft": {
+    "cs": "Džus",
+    "en": "Juice"
+  },
+  "Croissant": {
+    "cs": "Croissant",
+    "en": "Croissant"
+  },
+  "Schal": {
+    "cs": "Šála",
+    "en": "Scarf"
+  },
+  "Tasse": {
+    "cs": "Hrnek",
+    "en": "Mug"
+  },
+  "Mütze": {
+    "cs": "Čepice",
+    "en": "Hat"
+  },
+  "Buch": {
+    "cs": "Kniha",
+    "en": "Book"
+  },
+  "Tasche": {
+    "cs": "Taška",
+    "en": "Bag"
+  },
+  "Kerze": {
+    "cs": "Svíčka",
+    "en": "Candle"
+  },
+  "STRECKENPARTNER": {
+    "cs": "PARTNER TRATI",
+    "en": "TRACK PARTNER"
+  },
+  "ZIEL": {
+    "cs": "CÍL",
+    "en": "FINISH"
+  },
+  "ZIEL · 100 m": {
+    "cs": "CÍL · 100 m",
+    "en": "FINISH · 100 m"
+  },
+  "STRESS {0}/5 · {1} offen": {
+    "cs": "STRES {0}/5 · zbývá {1}",
+    "en": "STRESS {0}/5 · {1} left"
+  },
+  "Bestellbon": {
+    "cs": "Objednávka",
+    "en": "Order ticket"
+  },
+  "Triff den grünen Bereich": {
+    "cs": "Tref se do zeleného pole",
+    "en": "Hit the green zone"
+  },
+  "Falsch · erneuter Versuch.": {
+    "cs": "Špatně · zkus to znovu.",
+    "en": "Wrong · try again."
+  },
+  "Erfasst. Jetzt {0}.": {
+    "cs": "Hotovo. Teď {0}.",
+    "en": "Got it. Now {0}."
+  },
+  "Artikel gescannt.": {
+    "cs": "Položka naskenována.",
+    "en": "Item scanned."
+  },
+  "Bestellung fertig!": {
+    "cs": "Objednávka hotová!",
+    "en": "Order complete!"
+  },
+  "Einkauf fertig!": {
+    "cs": "Nákup hotový!",
+    "en": "Shopping complete!"
+  },
+  "Tor!": {
+    "cs": "Gól!",
+    "en": "Goal!"
+  },
+  "Daneben!": {
+    "cs": "Vedle!",
+    "en": "Miss!"
+  },
+  "Zu langsam · neue Aufgabe.": {
+    "cs": "Příliš pomalu · nový úkol.",
+    "en": "Too slow · new task."
+  },
+  "mindestens {0} m": {
+    "cs": "alespoň {0} m",
+    "en": "at least {0} m"
+  },
+  "mehr als {0} Treffer": {
+    "cs": "více než {0} zásahů",
+    "en": "more than {0} hits"
+  },
+  "mehr als {0} Punkte": {
+    "cs": "více než {0} bodů",
+    "en": "more than {0} points"
+  },
+  "Bonusmarke: unter {0}": {
+    "cs": "Bonusová hranice: pod {0}",
+    "en": "Bonus target: under {0}"
+  },
+  "Bonusmarke: {0}": {
+    "cs": "Bonusová hranice: {0}",
+    "en": "Bonus target: {0}"
+  },
+  "Offene Runde": {
+    "cs": "Volná hra",
+    "en": "Open round"
+  },
+  "Noch kein Ergebnis": {
+    "cs": "Zatím žádný výsledek",
+    "en": "No result yet"
+  },
+  "Online-Tagesrekord derzeit nicht verfügbar.": {
+    "cs": "Online denní rekord momentálně není dostupný.",
+    "en": "Online daily record is currently unavailable."
+  },
+  "Ergebnis konnte nicht online gespeichert werden.": {
+    "cs": "Výsledek se nepodařilo uložit online.",
+    "en": "Result could not be saved online."
+  },
+  "Zeit abgelaufen": {
+    "cs": "Čas vypršel",
+    "en": "Time's up"
+  },
+  "Neuer Rekord": {
+    "cs": "Nový rekord",
+    "en": "New record"
+  },
+  "Runde beendet": {
+    "cs": "Kolo skončilo",
+    "en": "Round finished"
+  },
+  "Neue Bestzeit": {
+    "cs": "Nový nejlepší čas",
+    "en": "New best time"
+  },
+  "{0} Bestellung": {
+    "cs": "{0} objednávka",
+    "en": "{0} order"
+  },
+  "{0} Bestellungen": {
+    "cs": "{0} objednávek",
+    "en": "{0} orders"
+  },
+  "{0} Artikel": {
+    "cs": "{0} položek",
+    "en": "{0} items"
+  },
+  "{0} / 10 Tore": {
+    "cs": "{0} / 10 gólů",
+    "en": "{0} / 10 goals"
+  },
+  "{0} Treffer": {
+    "cs": "{0} zásahů",
+    "en": "{0} hits"
+  },
+  "{0} / 100 m": {
+    "cs": "{0} / 100 m",
+    "en": "{0} / 100 m"
+  },
+  "{0} gefangen": {
+    "cs": "Chyceno: {0}",
+    "en": "{0} caught"
+  },
+  "Präsentiert von {0}": {
+    "cs": "Partner: {0}",
+    "en": "Presented by {0}"
+  },
+  "Beispielspiel": {
+    "cs": "Ukázková hra",
+    "en": "Demo game"
+  },
+  "Bitte eine gültige vierstellige Postleitzahl eingeben.": {
+    "cs": "Zadej platné čtyřmístné PSČ.",
+    "en": "Enter a valid four-digit postal code."
+  },
+  "Bitte eine gültige fünfstellige Postleitzahl eingeben.": {
+    "cs": "Zadej platné pětimístné PSČ.",
+    "en": "Enter a valid five-digit postal code."
+  },
+  "Demo für {0} · Fiktive Partner": {
+    "cs": "Demo pro {0} · Fiktivní partneři",
+    "en": "Demo for {0} · Fictional partners"
+  },
+  "Für diese PLZ sind noch keine Partner hinterlegt. Die Spiele sind mit eigener Tageswertung verfügbar.": {
+    "cs": "Pro toto PSČ zatím nejsou žádní partneři. Hry jsou dostupné s vlastní denní tabulkou.",
+    "en": "No partners are registered for this postal code yet. Games are available with their own daily ranking."
+  },
+  "{0} · Spielaktion": {
+    "cs": "{0} · herní akce",
+    "en": "{0} · game promotion"
+  },
+  "Beispiel für einen Tagespreis: 10 % {0}.": {
+    "cs": "Příklad denní odměny: 10 % {0}.",
+    "en": "Example daily prize: 10% {0}."
+  }
+};
+const languageKey = 'donausprint.language';
+let language = 'de';
+try { const stored = localStorage.getItem(languageKey); if (['de','cs','en'].includes(stored)) language=stored; } catch {}
+const localize = (key,...args) => {
+  const pattern=language==='de'?key:(languageDictionary[key]?.[language]??key);
+  return pattern.replace(/\{(\d+)\}/g,(_,n)=>String(args[Number(n)]??''));
+};
+const localizedValues=new Map();
+function localizedText(id,read){
+  localizedValues.set(id,read);
+  byId(id).textContent=read();
+}
+// Remember original static text nodes and attributes; never translate user-entered names.
+const staticTranslations=[];
+const staticWalker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+while(staticWalker.nextNode()){
+  const node=staticWalker.currentNode;
+  if(node.parentElement.closest('script,style,select#language')) continue;
+  const key=node.nodeValue.trim();
+  if(Object.hasOwn(languageDictionary,key)){
+    const original=node.nodeValue;
+    staticTranslations.push(()=>{node.nodeValue=original.replace(key,()=>localize(key));});
+  }
+}
+for(const node of document.querySelectorAll('[aria-label],[title],[placeholder],[alt]')){
+  for(const attr of ['aria-label','title','placeholder','alt']){
+    const key=node.getAttribute(attr);
+    if(key!==null && Object.hasOwn(languageDictionary,key)) staticTranslations.push(()=>node.setAttribute(attr,localize(key)));
+  }
+}
+function applyStaticLanguage(){
+  document.documentElement.lang=language;
+  document.title=localize('Donausprint – Lokale Spiele');
+  byId('language').value=language;
+  staticTranslations.forEach(render=>render());
+}
+function translateGameText(){
+  const game=games[mode];
+  const race=mode==='race';
+  byId('gameTag').textContent=localize(game.category);
+  byId('gameTitle').innerHTML=localize(game.headline);
+  byId('description').textContent=localize(game.description);
+  byId('start').textContent=localize(race?'Rennen starten':'Runde starten');
+  byId('restart').textContent=localize(race?'Nochmal fahren':'Nochmal spielen');
+  byId('promo').textContent=localize('Demo · Knacke die Bonusmarke für deinen QR-Code.');
+  byId('captionTitle').textContent=localize(game.title);
+  byId('captionDetail').textContent='· '+localize(game.detail);
+  byId('arcadeControls').textContent=localize(game.controls||game.hint||'');
+  byId('clockLabel').textContent=localize(mode==='aqua'?'ZEIT':'RESTZEIT');
+  byId('speedLabel').textContent=localize(game.score||'TEMPO');
+  byId('distanceLabel').textContent=localize(game.errors||'STRECKE');
+  byId('bestLabel').textContent=localize(race?'Bestzeit':'Rekord');
+}
+function translateChoice(button){
+  const game=games[button.dataset.mode];
+  const name=button.dataset.partner||'';
+  button.textContent=localize(game.category)+' · '+localize(game.title)+(name?' · '+name:(market?' · '+localize('Beispielspiel'):''));
+}
+function translateActiveTask(){
+  if(state!=='race'||!arcadeGame()) return;
+  if(mode==='sport'){byId('task').textContent=localize('Triff den grünen Bereich');return;}
+  if(mode==='food') renderFoodOrder();
+  else renderShopOrder();
+  const items=mode==='food'?menus:products;
+  byId('arcadeButtons').querySelectorAll('button').forEach((button,slot)=>{
+    if(button.lastChild) button.lastChild.nodeValue=(slot+1)+' · '+localize(items[itemOrder[slot]]);
+  });
+}
+function applyLanguage(next){
+  if(!['de','cs','en'].includes(next)) return;
+  language=next;
+  try { localStorage.setItem(languageKey,language); } catch {}
+  keys.clear();
+  applyStaticLanguage();
+  translateGameText();
+  byId('choices').querySelectorAll('button').forEach(translateChoice);
+  localizedValues.forEach((read,id)=>{byId(id).textContent=read();});
+  translateActiveTask();
+  render();
+}
+applyStaticLanguage();
+
 const canvas = byId('track');
 const ctx = canvas.getContext('2d');
 const width = canvas.width;
@@ -407,7 +1207,7 @@ function drawBoard(p,side){
   ctx.clip();
   const size=Math.max(2,Math.min(49,575/sponsor.name.length)*s);
   label(sponsor.name.toUpperCase(),x,top+h*.39,size,sponsor.ink);
-  label('STRECKENPARTNER',x,top+h*.89,17*s,sponsor.color);
+  label(localize('STRECKENPARTNER'),x,top+h*.89,17*s,sponsor.color);
   ctx.restore();
 }
 function drawPylon(p,lane){
@@ -438,7 +1238,7 @@ function drawObjects(){
     rect('#f1d5bc',p.x-p.w,p.y-91*p.scale,5*p.scale,91*p.scale);
     rect('#f1d5bc',p.x+p.w,p.y-91*p.scale,5*p.scale,91*p.scale);
     rect('#171522',p.x-p.w,p.y-106*p.scale,2*p.w,28*p.scale);
-    label('ZIEL',p.x,p.y-92*p.scale,20*p.scale,'#ffe9c3');
+    label(localize('ZIEL'),p.x,p.y-92*p.scale,20*p.scale,'#ffe9c3');
   }
 }
 function drawCar(){
@@ -574,8 +1374,11 @@ function renderArcade(){
 function renderShopOrder(){
   const stress=document.createElement('span');
   stress.className='shopStress';
-  stress.textContent='STRESS '+shopOrderSize+'/5 · '+order.length+' offen';
-  byId('task').replaceChildren(stress,document.createTextNode(order.map(index=>products[index]).join(' · ')));
+  stress.textContent=localize('STRESS {0}/5 · {1} offen',shopOrderSize,order.length);
+  byId('task').replaceChildren(stress,document.createTextNode(order.map(index=>localize(products[index])).join(' · ')));
+}
+function renderFoodOrder(){
+  byId('task').textContent=localize('Bestellbon')+' · '+order.map(index=>localize(menus[index])).join(' → ');
 }
 function arcadeTask(){
   const food=mode==='food';
@@ -591,7 +1394,7 @@ function arcadeTask(){
       order.push((order[order.length-1]+offset)%menus.length);
     }
     orderCursor=0;
-    byId('task').textContent='Bestellbon · '+order.map(index=>menus[index]).join(' → ');
+    renderFoodOrder();
   } else {
     shopOrderSize=Math.min(5,1+Math.floor(shopOrders/2));
     const pool=products.map((_,index)=>index);
@@ -615,7 +1418,7 @@ function arcadeTask(){
     icon.textContent=icons[index];
     button.parentElement.style.setProperty('--align',alignments[(slot+offset+Math.floor(slot/3))%3]);
     button.parentElement.style.setProperty('--justify',Math.random()<.5?'start':'end');
-    button.replaceChildren(icon,document.createTextNode((slot+1)+' · '+items[index]));
+    button.replaceChildren(icon,document.createTextNode((slot+1)+' · '+localize(items[index])));
   });
 }
 function startArcade(){
@@ -629,7 +1432,7 @@ function startArcade(){
   const sport=mode==='sport';
   byId('arcade').hidden=false;
   byId('arcade').dataset.scatter=String(!sport);
-  byId('feedback').textContent='';
+  localizedText('feedback',()=> '');
   byId('taskProgress').hidden=sport;
   byId('meter').hidden=!sport;
   byId('kick').hidden=!sport;
@@ -645,7 +1448,7 @@ function startArcade(){
     return cell;
   })));
   if(sport){
-    byId('task').textContent='Triff den grünen Bereich';
+    byId('task').textContent=localize('Triff den grünen Bereich');
     byId('kick').focus({preventScroll:true});
   } else {
     arcadeTask();
@@ -659,21 +1462,22 @@ function chooseItem(index){
   if(!match){
     arcadeErrors++;
     changeTime(false);
-    byId('feedback').textContent='Falsch · erneuter Versuch.';
+    localizedText('feedback',()=>localize('Falsch · erneuter Versuch.'));
     updateHud();
     if(remaining<=0) finishRace();
     return;
   }
   if(food && orderCursor+1<order.length){
     orderCursor++;
-    byId('feedback').textContent='Erfasst. Jetzt '+menus[order[orderCursor]]+'.';
+    const nextItem=menus[order[orderCursor]];
+    localizedText('feedback',()=>localize('Erfasst. Jetzt {0}.',localize(nextItem)));
     return;
   }
   if(!food){
     order=order.filter(item=>item!==index);
     if(order.length){
       renderShopOrder();
-      byId('feedback').textContent='Artikel gescannt.';
+      localizedText('feedback',()=>localize('Artikel gescannt.'));
       return;
     }
     shopOrders++;
@@ -681,7 +1485,7 @@ function chooseItem(index){
   arcadeScore+=food?1:shopOrderSize;
   changeTime(true);
   attempt++;
-  byId('feedback').textContent=food?'Bestellung fertig!':'Einkauf fertig!';
+  localizedText('feedback',()=>localize(food?'Bestellung fertig!':'Einkauf fertig!'));
   if(arcadeScore>=90){
     updateHud();
     finishRace();
@@ -697,7 +1501,7 @@ function kick(){
   changeTime(goal);
   attempt++;
   nextShotAt=elapsed+.58;
-  byId('feedback').textContent=goal?'Tor!':'Daneben!';
+  localizedText('feedback',()=>localize(goal?'Tor!':'Daneben!'));
   if(attempt===10 || remaining<=0){
     updateHud();
     finishRace();
@@ -733,7 +1537,7 @@ function stepArcade(dt){
       arcadeErrors++;
       changeTime(false);
       attempt++;
-      byId('feedback').textContent='Zu langsam · neue Aufgabe.';
+      localizedText('feedback',()=>localize('Zu langsam · neue Aufgabe.'));
       if(remaining>0) arcadeTask();
     }
     byId('taskProgress').value=Math.max(0,taskDeadline-elapsed);
@@ -891,7 +1695,7 @@ function renderSwim(){
   ctx.fillStyle='#f8b75b';
   ctx.fill();
   rect('#233958',x+20,y-8,5,16);
-  label('ZIEL · 100 m',844,380,23,'#e3fffc');
+  label(localize('ZIEL · 100 m'),844,380,23,'#e3fffc');
 }
 function updateSwimCue(){
   byId('swimLeft').dataset.active=String(swim.side==='left');
@@ -960,15 +1764,16 @@ function callScores(body){
 }
 
 function showDaily({day,best,rewardLimit,finishMs}){
-  const goal=mode==='aqua'?'mindestens '+(rewardLimit+1)+' m':'mehr als '+rewardLimit+(mode==='space'?' Treffer':' Punkte');
-  byId('bonusGoal').textContent=Number.isInteger(rewardLimit)
-    ? (mode==='race'?'Bonusmarke: unter '+formatTime(rewardLimit/1000):'Bonusmarke: '+goal)
-    : '';
+  const currentMode=mode;
+  localizedText('bonusGoal',()=>{
+    const goal=currentMode==='aqua'?localize('mindestens {0} m',rewardLimit+1):localize(currentMode==='space'?'mehr als {0} Treffer':'mehr als {0} Punkte',rewardLimit);
+    return Number.isInteger(rewardLimit)?(currentMode==='race'?localize('Bonusmarke: unter {0}',formatTime(rewardLimit/1000)):localize('Bonusmarke: {0}',goal)):'';
+  });
   byId('daily').textContent=best===null?'–':mode==='race'?formatTime(best/1000)
     :mode==='aqua'?(Number.isInteger(finishMs)?formatTime(finishMs/1000):best+' m'):String(best);
   const [year,month,date]=day.split('-');
-  const scope=market?.name || (marketKey==='open'?'Offene Runde':marketKey.replace(':',' '));
-  byId('dailyStatus').textContent=scope+' · '+date+'.'+month+'.'+year+(best===null?' · Noch kein Ergebnis':'');
+  const name=market?.name;const key=marketKey;
+  localizedText('dailyStatus',()=> (name || (key==='open'?localize('Offene Runde'):key.replace(':',' ')))+' · '+date+'.'+month+'.'+year+(best===null?' · '+localize('Noch kein Ergebnis'):''));
 }
 
 async function refreshDaily(){
@@ -982,7 +1787,7 @@ async function refreshDaily(){
   } catch {
     if(requestId===dailyRequest){
       byId('daily').textContent='–';
-      byId('dailyStatus').textContent='Online-Tagesrekord derzeit nicht verfügbar.';
+      localizedText('dailyStatus',()=>localize('Online-Tagesrekord derzeit nicht verfügbar.'));
     }
   }
 }
@@ -999,7 +1804,7 @@ async function saveDaily(run,score,penalties,finishMs){
       refreshDaily();
     }
   } catch {
-    if(run===activeRun) byId('dailyStatus').textContent='Ergebnis konnte nicht online gespeichert werden.';
+    if(run===activeRun) localizedText('dailyStatus',()=>localize('Ergebnis konnte nicht online gespeichert werden.'));
   }
 }
 
@@ -1062,8 +1867,8 @@ function finishRace(completed=true){
   const penalties=mode==='hotel'?wrongItems:(arcadeGame()||actionGame())&&mode!=='sport'?arcadeErrors:0;
   if(completed) saveDaily(activeRun,score,penalties,mode==='aqua'?swim.finishMs??undefined:undefined);
   if(!completed){
-    byId('resultLabel').textContent='Zeit abgelaufen';
-    byId('finishTime').textContent=(position/1000).toFixed(1)+' / 2,4 km';
+    localizedText('resultLabel',()=>localize('Zeit abgelaufen'));
+    localizedText('finishTime',()=> (position/1000).toFixed(1)+' / '+localize('2,4 km'));
     showResult();
     return;
   }
@@ -1079,9 +1884,10 @@ function finishRace(completed=true){
       byId('best').textContent=mode==='aqua'?(swimBestMs===null?arcadeScore+' m':formatTime(swimBestMs/1000)):String(arcadeScore);
       try { localStorage.setItem('donausprint.best.'+mode,String(arcadeScore)); } catch {}
     }
-    const units={food:arcadeScore===1?' Bestellung':' Bestellungen',shop:' Artikel',sport:' / 10 Tore',space:' Treffer',aqua:' / 100 m'};
-    byId('resultLabel').textContent=record?'Neuer Rekord':'Runde beendet';
-    byId('finishTime').textContent=mode==='aqua' && swim.finishMs!==null ? '100 m · '+formatTime(swim.finishMs/1000) : arcadeScore+units[mode];
+    const units={food:arcadeScore===1?'{0} Bestellung':'{0} Bestellungen',shop:'{0} Artikel',sport:'{0} / 10 Tore',space:'{0} Treffer',aqua:'{0} / 100 m'};
+    const resultMode=mode,scoreValue=arcadeScore,swimTime=swim.finishMs;
+    localizedText('resultLabel',()=>localize(record?'Neuer Rekord':'Runde beendet'));
+    localizedText('finishTime',()=>resultMode==='aqua' && swimTime!==null ? '100 m · '+formatTime(swimTime/1000) : localize(units[resultMode],scoreValue));
     showResult();
     return;
   }
@@ -1092,8 +1898,9 @@ function finishRace(completed=true){
       byId('best').textContent=String(hotelBest);
       try { localStorage.setItem('donausprint.hotelBest',String(hotelBest)); } catch {}
     }
-    byId('resultLabel').textContent=record?'Neuer Rekord':'Runde beendet';
-    byId('finishTime').textContent=caught+' gefangen';
+    const resultCaught=caught;
+    localizedText('resultLabel',()=>localize(record?'Neuer Rekord':'Runde beendet'));
+    localizedText('finishTime',()=>localize('{0} gefangen',resultCaught));
     showResult();
     return;
   }
@@ -1103,8 +1910,9 @@ function finishRace(completed=true){
     byId('best').textContent=formatTime(bestTime);
     try { localStorage.setItem('donausprint.best',String(bestTime)); } catch {}
   }
-  byId('resultLabel').textContent=record?'Neue Bestzeit':'Ziel erreicht';
-  byId('finishTime').textContent=formatTime(elapsed);
+  localizedText('resultLabel',()=>localize(record?'Neue Bestzeit':'Ziel erreicht'));
+  const finishElapsed=elapsed;
+  localizedText('finishTime',()=>formatTime(finishElapsed));
   showResult();
 }
 function showResult(){
@@ -1113,7 +1921,7 @@ function showResult(){
   byId('timeChange').hidden=true;
   byId('arcade').hidden=true;
   byId('swimControls').hidden=true;
-  byId('presented').textContent='Präsentiert von ' + sponsor.name;
+  localizedText('presented',()=>localize('Präsentiert von {0}',sponsor.name));
   byId('result').hidden=false;
   byId('touch').hidden=true;
   byId('restart').focus({preventScroll:true});
@@ -1219,7 +2027,7 @@ addEventListener('keydown',event => {
     }
     return;
   }
-  if(!/^(Arrow(Left|Right|Up|Down)|Key[AWSD])$/.test(event.code)) return;
+  if(event.target?.matches?.('input,select,textarea') || !/^(Arrow(Left|Right|Up|Down)|Key[AWSD])$/.test(event.code)) return;
   event.preventDefault();
   keys.add(event.code);
 });
@@ -1281,23 +2089,11 @@ function selectMode(next, name){
   if(actionGame()){elapsed=0;resetActionGame();}
   byId('swimControls').hidden=true;
   sponsor={name:name || game.partner,color:game.color,ink:'#11101a'};
-  byId('gameTag').textContent=game.category;
-  byId('gameTitle').innerHTML=game.headline;
-  byId('description').textContent=game.description;
-  byId('start').textContent=race?'Rennen starten':'Runde starten';
-  byId('restart').textContent=race?'Nochmal fahren':'Nochmal spielen';
-  byId('promo').textContent='Demo · Knacke die Bonusmarke für deinen QR-Code.';
-  byId('captionTitle').textContent=game.title;
-  byId('captionDetail').textContent='· '+game.detail;
+  translateGameText();
   byId('raceControls').hidden=!race;
   byId('hotelControls').hidden=!hotel;
   byId('arcadeControls').hidden=!arcadeGame()&&!actionGame();
-  byId('arcadeControls').textContent=game.controls||game.hint||'';
   byId('arcade').hidden=true;
-  byId('clockLabel').textContent=mode==='aqua'?'ZEIT':'RESTZEIT';
-  byId('speedLabel').textContent=game.score||'TEMPO';
-  byId('distanceLabel').textContent=game.errors||'STRECKE';
-  byId('bestLabel').textContent=race?'Bestzeit':'Rekord';
   byId('best').textContent=race ? (bestTime===null ? '–' : formatTime(bestTime)) : ((hotel?hotelBest:arcadeRecords[mode])||'–');
   if(mode==='aqua'){
     if(swimBestMs!==null) byId('best').textContent=formatTime(swimBestMs/1000);
@@ -1312,8 +2108,8 @@ function selectMode(next, name){
   });
   updateSponsor();
   byId('daily').textContent='–';
-  byId('dailyStatus').textContent='Lädt …';
-  byId('bonusGoal').textContent='';
+  localizedText('dailyStatus',()=>localize('Lädt …'));
+  localizedText('bonusGoal',()=> '');
   refreshDaily();
 }
 function showChoices(){
@@ -1327,7 +2123,8 @@ function showChoices(){
     button.type='button';
     button.className='secondary compact';
     button.dataset.mode=game;
-    button.textContent=games[game].category+' · '+games[game].title+(name?' · '+name:(market?' · Beispielspiel':''));
+    button.dataset.partner=name;
+    translateChoice(button);
     button.addEventListener('click',()=>selectMode(game,name));
     button.setAttribute('aria-pressed',String(index===0));
     return button;
@@ -1351,15 +2148,13 @@ byId('location').addEventListener('submit',event=>{
   const country=byId('country').value;
   const valid=country==='AT'?/^\d{4}$/.test(postal):/^\d{5}$/.test(postal);
   if(!valid){
-    byId('locationStatus').textContent='Bitte eine gültige '+(country==='AT'?'vierstellige':'fünfstellige')+' Postleitzahl eingeben.';
+    localizedText('locationStatus',()=>localize(country==='AT'?'Bitte eine gültige vierstellige Postleitzahl eingeben.':'Bitte eine gültige fünfstellige Postleitzahl eingeben.'));
     byId('postal').focus();
     return;
   }
   marketKey=country+':'+postal;
   market=demoMarkets[marketKey] ?? null;
-  byId('locationStatus').textContent=market
-    ? 'Demo für '+market.name+' · Fiktive Partner'
-    : 'Für diese PLZ sind noch keine Partner hinterlegt. Die Spiele sind mit eigener Tageswertung verfügbar.';
+  localizedText('locationStatus',()=>market?localize('Demo für {0} · Fiktive Partner',market.name):localize('Für diese PLZ sind noch keine Partner hinterlegt. Die Spiele sind mit eigener Tageswertung verfügbar.'));
   showChoices();
 });
 function updateSponsor(){
@@ -1367,7 +2162,7 @@ function updateSponsor(){
   byId('arcadePartner').textContent=sponsor.name;
   byId('arcadePartner').style.color=sponsor.color;
   byId('partnerCard').style.borderColor=sponsor.color;
-  if(state==='result') byId('presented').textContent='Präsentiert von '+sponsor.name;
+  if(state==='result') localizedText('presented',()=>localize('Präsentiert von {0}',sponsor.name));
 }
 byId('edit').addEventListener('click',() => {
   keys.clear();
@@ -1397,8 +2192,8 @@ byId('offer').addEventListener('click',() => {
     offerOpens++;
     byId('visits').textContent=offerOpens;
   }
-  byId('dealTitle').textContent=sponsor.name+' · Spielaktion';
-  byId('dealExample').textContent='Beispiel für einen Tagespreis: 10 % '+games[mode].reward+'.';
+  localizedText('dealTitle',()=>localize('{0} · Spielaktion',sponsor.name));
+  localizedText('dealExample',()=>localize('Beispiel für einen Tagespreis: 10 % {0}.',localize(games[mode].reward)));
   byId('deal').showModal();
 });
 document.querySelectorAll('[data-close]').forEach(button => {
@@ -1448,6 +2243,7 @@ async function loadTraffic(){
     if(result.ok) display(await result.json());
   } catch {}
 }
+byId('language').addEventListener('change',event=>applyLanguage(event.target.value));
 loadTraffic();
 const params=new URLSearchParams(location.search);
 const presetCountry=params.get('land');
