@@ -50,6 +50,13 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 #resetRound{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;white-space:nowrap}
 #resetRound span[aria-hidden]{font-size:20px;line-height:1}
 @media(max-width:590px){.stage[data-playing="true"] + .caption{gap:6px 10px}.stage[data-playing="true"] + .caption>p:not(:first-child){flex-basis:100%}.stage[data-playing="true"] + .caption>p:first-child{flex:1;min-width:0}}
+/* City Courier: high-contrast overhead map, separate thumb controls. */
+.stage[data-game="city"]{background:#122c33}
+.cityControls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:8px 14px 12px;border-top:1px solid #30323e}
+.cityControls p{grid-column:1/-1;margin:0;text-align:center;color:#ffdb91;font-size:13px;font-weight:800;min-height:20px}
+.cityControls button{min-height:48px;color:#f5f2eb;background:#223339;border-color:#51666b;font-size:24px;padding:5px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.cityControls button:active{background:#537d72;color:white}
+@media(max-width:590px){.stage[data-game="city"]{aspect-ratio:16/10;min-height:230px}.cityControls{gap:6px;padding:7px 9px 10px}.cityControls button{min-height:54px}.stage[data-game="city"] .hud small{font-size:9px;letter-spacing:0}.stage[data-game="city"]+ .caption{padding:7px 9px}}
 </style>
 </head>
 <body>
@@ -66,7 +73,7 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <option value="">Alle Branchen</option>
 <option value="race">Auto &amp; Kart</option><option value="hotel">Hotel</option>
 <option value="food">Gastronomie</option><option value="shop">Einzelhandel</option>
-<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option>
+<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option><option value="city">Logistik &amp; Stadtverkehr</option>
 </select></label>
 </form>
 <div class="traffic" aria-label="Besucherzähler" title="Seit Start des Zählers. Aufrufe zählen jedes Neuladen, Besucher werden pro Browser gezählt.">
@@ -130,6 +137,13 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 </section></div>
 </div>
 <div class="caption"><p><strong id="captionTitle">Donautal</strong> <span class="quiet" id="captionDetail">· 2,4 km</span></p><button id="resetRound" class="secondary compact" type="button" title="Laufende Runde neu starten" hidden><span aria-hidden="true">↻</span><span>Neu starten</span></button><p class="quiet" id="raceControls"><kbd>←</kbd> <kbd>→</kbd> Lenken &nbsp; <kbd>↑</kbd> Boost &nbsp; <kbd>↓</kbd> Bremsen</p><p class="quiet" id="hotelControls" hidden><span class="hotelKeyHint"><kbd>←</kbd> <kbd>→</kbd> Korb bewegen</span><span class="hotelTouchHint">Ziehe den Korb mit dem Finger.</span></p><p class="quiet" id="arcadeControls" hidden></p></div>
+<section id="cityControls" class="cityControls" aria-label="Stadtsteuerung" hidden>
+<p id="cityMission" aria-live="polite">Paket abholen</p>
+<button type="button" class="secondary" data-key="ArrowLeft" aria-label="Links">←</button>
+<button type="button" class="secondary" data-key="ArrowUp" aria-label="Hoch">↑</button>
+<button type="button" class="secondary" data-key="ArrowDown" aria-label="Runter">↓</button>
+<button type="button" class="secondary" data-key="ArrowRight" aria-label="Rechts">→</button>
+</section>
 </article>
 <aside aria-label="Streckeninformationen">
 <section class="box card">
@@ -177,6 +191,27 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 const byId = id => document.getElementById(id);
 // Presentation-only translations. Game IDs, scoring, orders, sponsor names and API contracts remain unchanged.
 const languageDictionary = {
+  "Logistik & Stadtverkehr":{"cs":"Logistika a městská doprava","en":"Logistics & city traffic"},
+  "Fahre durch die Stadt, hole Pakete am gelben Punkt ab und liefere sie am grünen Punkt aus. Jede Lieferung bringt +3 s. Kollisionen kosten 2 s.":{"cs":"Projížděj městem, vyzvedni zásilky u žlutého bodu a doruč je k zelenému. Každá doručená zásilka přidá 3 s. Srážka ubere 2 s.","en":"Drive through the city, collect parcels at the yellow marker and deliver them at the green marker. Each delivery adds 3 s. Collisions cost 2 s."},
+  "45 Sekunden Startzeit":{"cs":"45 sekund na začátku","en":"45 seconds to start"},
+  "LIEFERUNGEN":{"cs":"DORUČENO","en":"DELIVERIES"},
+  "KOLLISIONEN":{"cs":"SRÁŽKY","en":"COLLISIONS"},
+  "Pfeiltasten oder WASD · Richtungstasten auf dem Handy":{"cs":"Šipky nebo WASD · na mobilu směrová tlačítka","en":"Arrow keys or WASD · direction buttons on mobile"},
+  "Paket abholen":{"cs":"Vyzvedni zásilku","en":"Pick up parcel"},
+  "Paket abliefern":{"cs":"Doruč zásilku","en":"Deliver parcel"},
+  "HOLE PAKET":{"cs":"VYZVEDNI ZÁSILKU","en":"PICK UP PARCEL"},
+  "LIEFERE PAKET":{"cs":"DORUČ ZÁSILKU","en":"DELIVER PARCEL"},
+  "ABHOLEN":{"cs":"VYZVEDNOUT","en":"PICKUP"},
+  "ABLIEFERN":{"cs":"DORUČIT","en":"DROP-OFF"},
+  "Stadtsteuerung":{"cs":"Ovládání auta","en":"Car controls"},
+  "Hoch":{"cs":"Nahoru","en":"Up"},
+  "Runter":{"cs":"Dolů","en":"Down"},
+  "{0} Lieferungen":{"cs":"Doručeno: {0}","en":"Deliveries: {0}"},
+  "Demo · Schlage deinen Lieferrekord.":{"cs":"Demo · Překonej svůj rekord v doručování.","en":"Demo · Beat your delivery record."},
+  "Lokaler Tagesrekord · auf diesem Gerät":{"cs":"Místní denní rekord · na tomto zařízení","en":"Local daily record · on this device"},
+  "Online-Rekord noch nicht verfügbar":{"cs":"Online rekord zatím není k dispozici","en":"Online record not available yet"},
+  "auf die nächste Lieferung":{"cs":"na další doručení","en":"off your next delivery"},
+
   "Neu starten": {"cs":"Začít znovu","en":"Restart"},
   "Laufende Runde neu starten": {"cs":"Spustit rozehrané kolo od začátku","en":"Restart the current round"},
   "Donausprint – Lokale Spiele": {
@@ -936,7 +971,7 @@ function translateGameText(){
   byId('description').textContent=localize(game.description);
   byId('start').textContent=localize(race?'Rennen starten':'Runde starten');
   byId('restart').textContent=localize(race?'Nochmal fahren':'Nochmal spielen');
-  byId('promo').textContent=localize('Demo · Knacke die Bonusmarke für deinen QR-Code.');
+  byId('promo').textContent=localize(mode==='city'?'Demo · Schlage deinen Lieferrekord.':'Demo · Knacke die Bonusmarke für deinen QR-Code.');
   byId('captionTitle').textContent=localize(game.title);
   byId('captionDetail').textContent='· '+localize(game.detail);
   byId('arcadeControls').textContent=localize(game.controls||game.hint||'');
@@ -1003,7 +1038,8 @@ const roundTiming = {
   shop:{start:30,bonus:.75,penalty:3.5},
   sport:{start:18,bonus:.65,penalty:3},
   space:{start:32,bonus:.45,penalty:2.6},
-  aqua:{start:36,bonus:.38}
+  aqua:{start:36,bonus:.38},
+  city:{start:45,bonus:3,penalty:2}
 };
 const raceGates = [210,440,650,860,1060,1270,1470,1690,1900,2130,2340];
 const laundryLanes = [.49,.67,.40,.25,.58,.79,.53,.35,.47,.74,.85,.57];
@@ -1015,10 +1051,11 @@ const games = {
   shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'},
   space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff, stoppe die immer schnelleren Drohnen und weiche ihren Schüssen aus. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'VERLUSTE',hint:'Links/rechts steuern · auf dem Handy ziehen'},
+  city:{category:'Logistik & Stadtverkehr',title:'City Courier',headline:'CITY<br>COURIER',description:'Fahre durch die Stadt, hole Pakete am gelben Punkt ab und liefere sie am grünen Punkt aus. Jede Lieferung bringt +3 s. Kollisionen kosten 2 s.',detail:'45 Sekunden Startzeit',partner:'DONAU CITY EXPRESS',color:'#f9c96b',reward:'auf die nächste Lieferung',score:'LIEFERUNGEN',errors:'KOLLISIONEN',hint:'Pfeiltasten oder WASD · Richtungstasten auf dem Handy'},
   aqua:{category:'Schwimmbad & Erlebnisbad',title:'Aqua Sprint',headline:'AQUA<br>SPRINT',description:'Klicke oder tippe links und rechts im Wechsel. Jeder gültige Zug bringt 4 Meter. Die schnellste Zeit über 100 Meter gewinnt.',detail:'100 m Kraul',partner:'DEMO ERLEBNISBAD',color:'#99eff5',reward:'auf den nächsten Eintritt',score:'METER',errors:'RESTZEIT',hint:'Zwei Tasten für die Daumen · am PC Maustasten im Becken oder Pfeiltasten'}
 };
 const demoMarkets = {
-  'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK'],['space','DEMO ARCADE ARENA'],['aqua','DEMO ERLEBNISBAD']]},
+  'DE:94469':{name:'Deggendorf',offers:[['hotel','DONAU STADTHOTEL'],['race','DONAU AUTOHAUS'],['food','DONAU MARKTCAFÉ'],['shop','DONAU STADTLADEN'],['sport','DONAU SPORTPARK'],['space','DEMO ARCADE ARENA'],['aqua','DEMO ERLEBNISBAD'],['city','DONAU CITY EXPRESS']]},
   'DE:94315':{name:'Straubing',offers:[['race','STRAUBING KARTPARK']]},
   'AT:4020':{name:'Linz',offers:[['hotel','LINZ STADTHOTEL'],['food','LINZ STADTCAFÉ']]},
   'CZ:30100':{name:'Plzeň',offers:[['race','PLZEŇ KARTPARK'],['hotel','PLZEŇ CITY HOTEL'],['shop','PLZEŇ MARKTLADEN']]}
@@ -1028,7 +1065,7 @@ const menuIcons = ['☕','🍰','🍵','🧇','🧃','🥐'];
 const products = ['Schal','Tasse','Mütze','Buch','Tasche','Kerze'];
 const productIcons = ['🧣','☕','🧢','📕','👜','🕯️'];
 const arcadeGame = () => Boolean(games[mode].controls);
-const actionGame = () => mode==='space'||mode==='aqua';
+const actionGame = () => mode==='space'||mode==='aqua'||mode==='city';
 let arcadeScore = 0;
 let arcadeErrors = 0;
 let attempt = 0;
@@ -1047,7 +1084,7 @@ let raceBoostUntil = 0;
 let racePenaltyUntil = 0;
 let nextGate = 0;
 const arcadeRecords = {};
-for(const game of ['food','shop','sport','space','aqua']){
+for(const game of ['food','shop','sport','space','aqua','city']){
   try {
     const saved=Number(localStorage.getItem('donausprint.best.'+game));
     if(Number.isInteger(saved) && saved>0) arcadeRecords[game]=saved;
@@ -1731,14 +1768,221 @@ function stepSwim(dt){
   updateHud();
   if(remaining<=0) finishRace();
 }
+
+/* City Courier – original top-down city layout and independent arcade rules. */
+const cityX=[80,280,480,680,880],cityY=[126,264,402,540],cityRoad=68;
+const cityStops=[
+  [280,126],[480,264],[680,264],[880,402],[680,402],[480,540],
+  [280,540],[80,402],[80,264],[280,264],[480,126],[680,126],
+  [880,126],[880,264],[680,540],[480,402],[280,402],[80,540],
+  [80,126],[480,126],[680,264],[480,402],[280,264],[880,264]
+];
+const city={x:80,y:126,angle:0,carrying:false,stop:0,cars:[],collisionUntil:0,flashUntil:0};
+const cityMax=15;
+const cityDailyMemory=new Map();
+function cityDailyKey(){
+  const tz=marketKey.startsWith('AT:')?'Europe/Vienna':marketKey.startsWith('CZ:')?'Europe/Prague':'Europe/Berlin';
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  return 'donausprint.city.day.'+marketKey+'.'+day;
+}
+function cityDailyValue(){
+  const key=cityDailyKey();
+  try{
+    const raw=localStorage.getItem(key);
+    if(raw!==null && raw!==undefined && /^\d+$/.test(raw)) return Math.max(cityDailyMemory.get(key)??0,Number(raw));
+  }catch{}
+  return cityDailyMemory.get(key)??null;
+}
+function showCityDaily(){
+  const best=cityDailyValue();
+  byId('daily').textContent=best===null?'–':String(best);
+  localizedText('dailyStatus',()=>localize('Lokaler Tagesrekord · auf diesem Gerät'));
+  localizedText('bonusGoal',()=> '');
+}
+function recordCityDaily(score){
+  const key=cityDailyKey(),best=Math.max(cityDailyValue()??0,score);
+  cityDailyMemory.set(key,best);
+  try{localStorage.setItem(key,String(best));}catch{}
+  showCityDaily();
+}
+function resetCity(){
+  Object.assign(city,{x:80,y:126,angle:0,carrying:false,stop:0,collisionUntil:0,flashUntil:0});
+  city.cars=[
+    {axis:'h',lane:cityY[0]+16,pos:620,speed:94,color:'#75b2d8'},
+    {axis:'h',lane:cityY[1]-16,pos:780,speed:-112,color:'#b287ce'},
+    {axis:'h',lane:cityY[2]+16,pos:155,speed:99,color:'#ee8d80'},
+    {axis:'h',lane:cityY[3]-16,pos:650,speed:-102,color:'#91bbd3'},
+    {axis:'v',lane:cityX[1]+16,pos:420,speed:-82,color:'#d4b8ac'},
+    {axis:'v',lane:cityX[2]-16,pos:162,speed:86,color:'#a5a9df'},
+    {axis:'v',lane:cityX[3]+16,pos:500,speed:-109,color:'#e6ca82'},
+    {axis:'v',lane:cityX[4]-16,pos:370,speed:78,color:'#8ec4bf'}
+  ];
+  updateCityMission();
+}
+function updateCityMission(){
+  localizedText('cityMission',()=>localize(city.carrying?'Paket abliefern':'Paket abholen'));
+}
+function cityPassable(x,y){
+  if(x<cityX[0]||x>cityX.at(-1)||y<cityY[0]||y>cityY.at(-1)) return false;
+  return cityX.some(v=>Math.abs(x-v)<cityRoad/2-13)||cityY.some(v=>Math.abs(y-v)<cityRoad/2-13);
+}
+function cityTrafficPosition(car){
+  return car.axis==='h'?{x:car.pos,y:car.lane,angle:car.speed>0?0:Math.PI}:{x:car.lane,y:car.pos,angle:car.speed>0?Math.PI/2:-Math.PI/2};
+}
+function stepCity(dt){
+  elapsed+=dt;
+  remaining=Math.max(0,remaining-dt);
+  const xInput=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+  const yInput=Number(keys.has('ArrowDown')||keys.has('KeyS'))-Number(keys.has('ArrowUp')||keys.has('KeyW'));
+  if(xInput||yInput){
+    const norm=Math.hypot(xInput,yInput),speed=232;
+    const dx=xInput/norm*speed*dt,dy=yInput/norm*speed*dt;
+    let mx=0,my=0;
+    if(cityPassable(city.x+dx,city.y)){city.x+=dx;mx=dx;}
+    if(cityPassable(city.x,city.y+dy)){city.y+=dy;my=dy;}
+    if(mx||my)city.angle=Math.atan2(my,mx);
+  }
+  for(const car of city.cars){
+    car.pos+=car.speed*dt;
+    const low=car.axis==='h'?40:92,high=car.axis==='h'?920:574;
+    if(car.pos>high)car.pos=low;
+    else if(car.pos<low)car.pos=high;
+    const p=cityTrafficPosition(car);
+    if(elapsed>=city.collisionUntil && Math.hypot(city.x-p.x,city.y-p.y)<23){
+      arcadeErrors++;
+      changeTime(false);
+      city.collisionUntil=elapsed+1.25;
+      city.flashUntil=elapsed+.36;
+    }
+  }
+  const [tx,ty]=cityStops[city.stop%cityStops.length];
+  if(remaining>0 && Math.hypot(city.x-tx,city.y-ty)<27){
+    city.stop++;
+    if(city.carrying){
+      city.carrying=false;
+      arcadeScore++;
+      changeTime(true);
+    }else city.carrying=true;
+    updateCityMission();
+  }
+  updateHud();
+  if(remaining<=0 || arcadeScore>=cityMax)finishRace();
+}
+function cityCircle(x,y,r,color){
+  ctx.fillStyle=color;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function cityTree(x,y){
+  cityCircle(x+2,y+3,10,'#0c1d22');
+  cityCircle(x,y,9,'#285b50');
+  cityCircle(x-2,y-2,5,'#4e8d69');
+}
+function renderCityBlocks(){
+  rect('#112c32',0,0,width,height);
+  rect('#1f4542',22,83,916,504);
+  for(const x of cityX) rect('#333d45',x-cityRoad/2,91,cityRoad,484);
+  for(const y of cityY) rect('#333d45',44,y-cityRoad/2,872,cityRoad);
+  for(const x of cityX)for(let y=102;y<570;y+=28)if(!cityY.some(v=>Math.abs(y-v)<38))rect('#aeb5a87f',x-1,y,2,13);
+  for(const y of cityY)for(let x=50;x<916;x+=31)if(!cityX.some(v=>Math.abs(x-v)<38))rect('#aeb5a87f',x,y-1,15,2);
+  // Distinct blocks, roofs, parks and parking courts.
+  const roofs=['#567783','#88675e','#677789','#466c71','#7b6b82','#6e846f'];
+  for(let row=0;row<cityY.length-1;row++){
+    for(let col=0;col<cityX.length-1;col++){
+      const left=cityX[col]+cityRoad/2,top=cityY[row]+cityRoad/2;
+      const w=cityX[col+1]-cityX[col]-cityRoad,h=cityY[row+1]-cityY[row]-cityRoad;
+      rect('#69807c',left,top,w,h);
+      rect('#1e4344',left+5,top+5,w-10,h-10);
+      if((row*4+col)%5===2){
+        rect('#326657',left+9,top+9,w-18,h-18);
+        rect('#86a088',left+w/2-3,top+9,6,h-18);
+        rect('#86a088',left+9,top+h/2-3,w-18,6);
+        for(let i=0;i<3;i++){cityTree(left+21+i*35,top+19);cityTree(left+21+i*35,top+h-19);}
+      }else if((row*4+col)%6===4){
+        rect('#364b50',left+9,top+9,w-18,h-18);
+        for(let i=0;i<5;i++){
+          rect('#9fa9a7',left+13+i*22,top+13,1,h-26);
+          if(i%2===0)rect('#637f97',left+17+i*22,top+17,14,h-34);
+        }
+      }else{
+        const roof=roofs[(row*4+col)%roofs.length];
+        rect('#14292c',left+15,top+13,w-23,h-17);
+        rect(roof,left+10,top+8,w-23,h-17);
+        rect('#d8e1de24',left+13,top+11,w-29,3);
+        rect('#253d4280',left+17,top+17,w-37,h-35);
+        for(let i=0;i<3;i++){
+          rect('#2b4649',left+22+i*33,top+22,15,15);
+          rect('#94a5aa',left+24+i*33,top+23,11,2);
+        }
+        rect('#eacc8260',left+14,top+h-15,w-31,3);
+      }
+    }
+  }
+  for(const x of cityX.slice(1,-1))for(const y of cityY.slice(1,-1)){
+    for(let i=-2;i<=2;i++){rect('#adb9b6aa',x+i*10-3,y-30,6,9);rect('#adb9b6aa',x+i*10-3,y+22,6,9);}
+  }
+  rect('#173037',42,91,876,4);
+  rect('#173037',42,574,876,4);
+  rect('#24464a',42,577,876,5);
+  label(sponsor.name.toUpperCase(),480,590,Math.min(14,490/sponsor.name.length),'#d0e7dc');
+}
+function drawCityCar(x,y,angle,color,player=false){
+  ctx.save();
+  ctx.translate(x,y);ctx.rotate(angle);
+  rect('#0b171caa',-16,-7,38,19);
+  for(const wx of [-11,9]){rect('#11161b',wx,-12,7,5);rect('#11161b',wx,7,7,5);}
+  rect(color,-17,-9,34,18);
+  rect('#e7efef30',-13,-8,24,2);
+  rect('#18323f',0,-7,8,14);
+  rect('#a9d2dd',1,-6,3,12);
+  rect('#233d46',-11,-6,6,12);
+  rect('#fff7c0',14,-7,3,5);rect('#fff7c0',14,3,3,5);
+  rect('#ff785b',-17,-7,3,5);rect('#ff785b',-17,3,3,5);
+  if(player){rect('#fef0a0',-4,-3,6,6);}
+  ctx.restore();
+}
+function renderCity(){
+  renderCityBlocks();
+  const [tx,ty]=cityStops[city.stop%cityStops.length];
+  const marker=city.carrying?'#93ffb3':'#ffce68';
+  if(state==='race'){
+    const nearestX=cityX.reduce((a,b)=>Math.abs(a-city.x)<Math.abs(b-city.x)?a:b);
+    const nearestY=cityY.reduce((a,b)=>Math.abs(a-city.y)<Math.abs(b-city.y)?a:b);
+    ctx.save();ctx.strokeStyle=marker+'92';ctx.lineWidth=3;ctx.setLineDash([8,10]);ctx.beginPath();
+    ctx.moveTo(city.x,city.y);
+    if(Math.abs(city.y-nearestY)<=Math.abs(city.x-nearestX)){ctx.lineTo(city.x,nearestY);ctx.lineTo(tx,nearestY);}
+    else{ctx.lineTo(nearestX,city.y);ctx.lineTo(nearestX,ty);}
+    ctx.lineTo(tx,ty);ctx.stroke();ctx.restore();
+  }
+  cityCircle(tx,ty,24,marker+'55');
+  cityCircle(tx,ty,15,marker);
+  cityCircle(tx,ty,11,'#172a2c');
+  if(city.carrying){
+    ctx.save();ctx.translate(tx,ty);ctx.strokeStyle=marker;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-1,5);ctx.lineTo(7,-6);ctx.stroke();ctx.restore();
+  }else{
+    rect(marker,tx-7,ty-6,14,12);rect('#172a2c',tx-1,ty-6,2,12);
+  }
+  const markerLabel=localize(city.carrying?'ABLIEFERN':'ABHOLEN');
+  const labelW=markerLabel.length*9+20;
+  const lx=Math.max(labelW/2+8,Math.min(width-labelW/2-8,tx));
+  rect('#14292eea',lx-labelW/2,ty-43,labelW,20);
+  label(markerLabel,lx,ty-33,13,marker);
+  for(const car of city.cars){const p=cityTrafficPosition(car);drawCityCar(p.x,p.y,p.angle,car.color);}
+  if(elapsed<city.flashUntil)cityCircle(city.x,city.y,26,'#ff746f82');
+  cityCircle(city.x,city.y,19,'#ffdb735c');
+  drawCityCar(city.x,city.y,city.angle,'#ffbd50',true);
+  if(city.carrying)cityCircle(city.x,city.y-17,5,'#9bffb5');
+}
+
 function resetActionGame(){
   Object.assign(orbit,{drones:[],bolts:[],enemyBolts:[],nextWave:.2,nextShot:0,sequence:0,shieldUntil:0});
   Object.assign(swim,{side:'left',startedAt:null,lastStrokeAt:-Infinity,flashAt:-1,finishMs:null});
   arcadeScore=0;
   arcadeErrors=0;
   updateSwimCue();
+  if(mode==='city') resetCity();
 }
 function render(){
+  if(mode==='city'){renderCity();return;}
   if(mode==='space'){renderOrbit();return;}
   if(mode==='aqua'){renderSwim();return;}
   if(arcadeGame()){
@@ -1784,6 +2028,7 @@ function showDaily({day,best,rewardLimit,finishMs}){
 
 async function refreshDaily(){
   const requestId=++dailyRequest;
+  if(mode==='city'){showCityDaily();return;}
   try {
     const query=new URLSearchParams({market:marketKey,game:mode});
     const response=await fetch(scoresUrl+'?'+query,{cache:'no-store',signal:AbortSignal.timeout(9000)});
@@ -1830,7 +2075,7 @@ function showReward(ticket){
 function startRace(){
   hideReward();
   const context={market:marketKey,game:mode,revision:mode==='aqua'?4:mode==='shop'?3:2};
-  const token=callScores({...context,action:'start'}).then(result=>result.token).catch(()=>null);
+  const token=mode==='city'?Promise.resolve(null):callScores({...context,action:'start'}).then(result=>result.token).catch(()=>null);
   activeRun={context,token};
   keys.clear();
   position=0;
@@ -1862,9 +2107,11 @@ function startRace(){
   byId('hud').hidden=false;
   byId('touch').hidden=mode!=='race';
   byId('swimControls').hidden=mode!=='aqua';
+  byId('cityControls').hidden=mode!=='city';
   if(actionGame()) resetActionGame();
   if(arcadeGame()) startArcade();
   updateHud();
+  if(mode==='city' && globalThis.matchMedia?.('(max-width:590px)').matches) stage.scrollIntoView?.({block:'start'});
 }
 function finishRace(completed=true){
   state='result';
@@ -1873,7 +2120,8 @@ function finishRace(completed=true){
   byId('runs').textContent=runs;
   const score=mode==='race'?Math.round(elapsed*1000):mode==='hotel'?caught:arcadeScore;
   const penalties=mode==='hotel'?wrongItems:(arcadeGame()||actionGame())&&mode!=='sport'?arcadeErrors:0;
-  if(completed) saveDaily(activeRun,score,penalties,mode==='aqua'?swim.finishMs??undefined:undefined);
+  if(completed && mode==='city') recordCityDaily(score);
+  if(completed && mode!=='city') saveDaily(activeRun,score,penalties,mode==='aqua'?swim.finishMs??undefined:undefined);
   if(!completed){
     localizedText('resultLabel',()=>localize('Zeit abgelaufen'));
     localizedText('finishTime',()=> (position/1000).toFixed(1)+' / '+localize('2,4 km'));
@@ -1892,7 +2140,7 @@ function finishRace(completed=true){
       byId('best').textContent=mode==='aqua'?(swimBestMs===null?arcadeScore+' m':formatTime(swimBestMs/1000)):String(arcadeScore);
       try { localStorage.setItem('donausprint.best.'+mode,String(arcadeScore)); } catch {}
     }
-    const units={food:arcadeScore===1?'{0} Bestellung':'{0} Bestellungen',shop:'{0} Artikel',sport:'{0} / 10 Tore',space:'{0} Treffer',aqua:'{0} / 100 m'};
+    const units={food:arcadeScore===1?'{0} Bestellung':'{0} Bestellungen',shop:'{0} Artikel',sport:'{0} / 10 Tore',space:'{0} Treffer',aqua:'{0} / 100 m',city:'{0} Lieferungen'};
     const resultMode=mode,scoreValue=arcadeScore,swimTime=swim.finishMs;
     localizedText('resultLabel',()=>localize(record?'Neuer Rekord':'Runde beendet'));
     localizedText('finishTime',()=>resultMode==='aqua' && swimTime!==null ? '100 m · '+formatTime(swimTime/1000) : localize(units[resultMode],scoreValue));
@@ -1930,6 +2178,7 @@ function showResult(){
   byId('timeChange').hidden=true;
   byId('arcade').hidden=true;
   byId('swimControls').hidden=true;
+  byId('cityControls').hidden=true;
   localizedText('presented',()=>localize('Präsentiert von {0}',sponsor.name));
   byId('result').hidden=false;
   byId('touch').hidden=true;
@@ -2005,6 +2254,7 @@ function loop(timestamp){
   if(state==='race' && !document.hidden && !byId('settings').open && dt>0){
     if(mode==='hotel') dropLaundry(dt);
     else if(mode==='space') stepOrbit(dt);
+    else if(mode==='city') stepCity(dt);
     else if(mode==='aqua') stepSwim(dt);
     else if(arcadeGame()) stepArcade(dt);
     else step(dt);
@@ -2100,6 +2350,7 @@ function selectMode(next, name){
   const game=games[mode];
   if(actionGame()){elapsed=0;resetActionGame();}
   byId('swimControls').hidden=true;
+  byId('cityControls').hidden=true;
   sponsor={name:name || game.partner,color:game.color,ink:'#11101a'};
   translateGameText();
   byId('raceControls').hidden=!race;
@@ -2127,7 +2378,7 @@ function selectMode(next, name){
 function showChoices(){
   const category=byId('category').value;
   const examples=Object.keys(games).map(game=>[game,'']);
-  const available=market?.offers ?? examples;
+  const available=market ? [...market.offers,...(market.offers.some(([game])=>game==='city')?[]:[['city','']])] : examples;
   const matches=available.filter(([game])=>!category || game===category);
   const offers=matches.length ? matches : [[category,'']];
   byId('choices').replaceChildren(...offers.map(([game,name],index)=>{
