@@ -75,12 +75,32 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 .wisdomFeedback{padding:13px 15px;border:1px solid #c99467;border-radius:10px;background:#392d29;display:grid;gap:4px}.wisdomFeedback[data-correct="true"]{background:#183c34;border-color:#76ccab}.wisdomFeedback strong{color:#ffe0ad}.wisdomFeedback[data-correct="true"] strong{color:#b4f7dc}
 .wisdomAnswer{overflow-wrap:anywhere;font-weight:750;font-size:17px}.wisdomReview{display:grid;gap:8px;max-height:300px;overflow:auto}.wisdomReview div{border-top:1px solid #496069;padding:9px 0}.wisdomReview p{overflow-wrap:anywhere}.wisdomScore{font-size:clamp(36px,8vw,60px);font-weight:900;color:#a1e6ce;line-height:1}
 @media(max-width:590px){.wisdomPanel{padding:15px 12px;gap:14px;min-height:0}.wisdomPair select{padding:6px}.wisdomPanel .actions button{font-size:14px}.wisdomPrompt{padding:12px}.wisdomPanel textarea{min-height:84px}}
+
+/* Portal sections and the Wisdom Master word composer. */
+.portalNav{display:flex;gap:6px;margin:-4px 0 16px;padding:5px;border:1px solid var(--line);border-radius:12px;background:#1a1b24;width:max-content;max-width:100%}
+.portalNav a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;font-weight:800;text-decoration:none;color:var(--muted);border:1px solid transparent;border-radius:8px;white-space:nowrap}
+.portalNav a:hover{color:var(--ink);background:#262a34}.portalNav a[aria-current="page"]{color:#1c1921;background:var(--accent);border-color:#ffe2ae}
+.portalNav #tabWisdom[aria-current="page"]{color:#142d27;background:#a1e6ce;border-color:#c3f5e4}.portalNav a:focus-visible{outline:2px solid white;outline-offset:3px}
+.wisdomModeGroup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.wisdomModeGroup button[aria-pressed=true]{border-color:#a1e6ce;color:#b8f5de;background:#214b40}
+.wisdomModeTitle{font-size:12px;font-weight:750;color:var(--muted)}.wisdomModeSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wisdomModeSwitch button{font-size:13px}.wisdomWordComposer{display:grid;gap:10px;min-width:0}
+.wisdomWordComposer .quiet{font-family:inherit}.wisdomWordsHeading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wisdomWordsHeading button{min-height:44px}.wisdomSelected,.wisdomBank{display:flex;align-content:flex-start;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.wisdomSelected{min-height:100px;padding:10px;border:1px dashed #7ba69d;background:#10242a;border-radius:11px}
+.wisdomSelected .quiet{color:#a1b9b8}.wisdomBank{padding:10px 0 4px;min-height:64px}
+.wisdomTile{border-radius:9px;border:1px solid #6b888d;background:#31434d;color:var(--ink);font-weight:780;font-size:16px;line-height:1.2;padding:10px 13px;min-height:44px;max-width:100%;overflow-wrap:anywhere;touch-action:manipulation}
+.wisdomTile:hover:not(:disabled){background:#46616a;border-color:#acdcd1}.wisdomTile:active:not(:disabled){background:#426c60}
+.wisdomSelected .wisdomTile{background:#28554b;color:#e3fff4;border-color:#82c3ad}.wisdomSelected .wisdomTile:hover:not(:disabled){background:#366c60}
+.wisdomBank .wisdomTile[data-used=true]{opacity:.22;cursor:default;border-style:dashed}
+.wisdomTile:focus-visible{outline:2px solid #d5fff2;outline-offset:3px}
+@media(max-width:590px){.portalNav{width:100%;margin:0 0 12px}.portalNav a{flex:1;padding:8px 6px}.wisdomTile{font-size:15px;padding:10px 11px}.wisdomSelected{min-height:92px;padding:8px}.wisdomWordComposer{gap:7px}.wisdomModeSwitch button{flex:1}.wisdomModeGroup button{padding:8px 5px}}
 </style>
 </head>
 <body>
 <main>
 <header class="top"><div class="brand">DONAU<b>SPRINT</b></div><div class="topTools"><a class="quiet" href="/">Feel Free 2</a><select id="language" aria-label="Sprache"><option value="de">Deutsch</option><option value="cs">Čeština</option><option value="en">English</option></select></div></header>
-<section class="box discovery" aria-label="Spiele in deiner Nähe">
+<nav class="portalNav" aria-label="Bereiche"><a id="tabGames" href="#games" aria-current="page">Spiele</a><a id="tabWisdom" href="#wisdom">Wisdom Master</a></nav>
+<section id="gameDiscovery" class="box discovery" aria-label="Spiele in deiner Nähe">
 <h1 style="font-size:clamp(20px,4vw,27px);margin:0">Spiele in deiner Nähe</h1>
 <p>Ein neues Spieleportal für lokale Kampagnen. Wähle dein Land und deine PLZ, um in deiner Stadt um den Tagesrekord zu spielen.</p>
 <form id="location" novalidate>
@@ -91,7 +111,7 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <option value="">Alle Branchen</option>
 <option value="race">Auto &amp; Kart</option><option value="hotel">Hotel</option>
 <option value="food">Gastronomie</option><option value="shop">Einzelhandel</option>
-<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option><option value="city">Logistik &amp; Stadtverkehr</option><option value="wisdom">Sprachen &amp; Bildung</option>
+<option value="sport">Sport &amp; Freizeit</option><option value="space">Gaming &amp; Arcade</option><option value="aqua">Schwimmbad &amp; Erlebnisbad</option><option value="city">Logistik &amp; Stadtverkehr</option>
 </select></label>
 </form>
 <div class="traffic" aria-label="Besucherzähler" title="Seit Start des Zählers. Aufrufe zählen jedes Neuladen, Besucher werden pro Browser gezählt.">
@@ -117,6 +137,7 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <button id="wisdomSwap" type="button" class="secondary" title="Sprachen tauschen" aria-label="Sprachen tauschen">⇄</button>
 <label>Zielsprache<select id="wisdomTo"><option value="cs">Čeština</option><option value="de">Deutsch</option><option value="en">English</option></select></label>
 </div>
+<div><div class="wisdomModeTitle">Antwortmodus</div><div class="wisdomModeGroup" role="group" aria-label="Antwortmodus"><button id="wisdomModeWords" class="secondary" type="button" aria-pressed="true">Mit Wörtern</button><button id="wisdomModeTyping" class="secondary" type="button" aria-pressed="false">Selbst schreiben</button></div></div>
 <p class="quiet">10 Sätze · ohne Zeitdruck</p><button id="wisdomStart" type="button" class="primary">Übung starten</button>
 <p class="quiet">Großschreibung und Satzzeichen werden nicht bewertet. Mehrere Formulierungen sind möglich.</p>
 </div>
@@ -125,8 +146,18 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 <progress id="wisdomProgress" max="10" value="0" aria-label="Übungsfortschritt"></progress>
 <div class="wisdomPrompt"><span class="tag" id="wisdomDirection"></span><p class="quiet">Übersetze ins ausgewählte Ziel:</p><blockquote id="wisdomQuestion"></blockquote></div>
 <form id="wisdomForm" class="wisdomForm" novalidate>
+<div class="wisdomModeSwitch" id="wisdomModeSwitch"><span id="wisdomModeDescription" class="wisdomModeTitle">Mit Wörtern</span><button id="wisdomToggleWords" type="button" class="secondary compact" aria-expanded="true" aria-controls="wisdomWordComposer">Wörter ausblenden</button></div>
+<div id="wisdomWordComposer" class="wisdomWordComposer">
+<div class="wisdomWordsHeading"><strong>Dein Satz</strong><button id="wisdomClearWords" type="button" class="secondary compact">Satz leeren</button></div>
+<div id="wisdomSelected" class="wisdomSelected" role="group" aria-label="Dein Satz"></div>
+<div><strong>Verfügbare Wörter</strong><p class="quiet">Tippe die Wörter in der richtigen Reihenfolge an.</p></div>
+<div id="wisdomBankWords" class="wisdomBank" role="group" aria-label="Verfügbare Wörter"></div>
+<p class="quiet">Zusätzliche Wörter gehören nicht zum Satz.</p>
+</div>
+<div id="wisdomTyping" class="wisdomForm" hidden>
 <label for="wisdomInput">Deine Übersetzung</label>
 <textarea id="wisdomInput" rows="2" placeholder="Hier eingeben …" autocomplete="off" autocapitalize="sentences" spellcheck="false" maxlength="400"></textarea>
+</div>
 <div id="wisdomCheckActions" class="actions"><button id="wisdomReveal" type="button" class="secondary">Auflösen</button><button id="wisdomCheck" type="submit" class="primary">Prüfen</button></div>
 </form>
 <div id="wisdomFeedback" class="wisdomFeedback" role="status" hidden><strong id="wisdomFeedbackTitle"></strong><p id="wisdomFeedbackLabel">Mögliche Übersetzung:</p><p id="wisdomAnswer" class="wisdomAnswer"></p></div>
@@ -240,6 +271,25 @@ html[lang=cs] .overlay h1,html[lang=en] .overlay h1{font-size:clamp(28px,5.6vw,6
 const byId = id => document.getElementById(id);
 // Presentation-only translations. Game IDs, scoring, orders, sponsor names and API contracts remain unchanged.
 const languageDictionary = {
+  "Spiele":{"cs":"Hry","en":"Games"},
+  "Bereiche":{"cs":"Sekce","en":"Sections"},
+  "Antwortmodus":{"cs":"Způsob odpovědi","en":"Answer mode"},
+  "Mit Wörtern":{"cs":"Skládat ze slov","en":"Word tiles"},
+  "Selbst schreiben":{"cs":"Psát samostatně","en":"Type yourself"},
+  "Wörter ausblenden":{"cs":"Skrýt nabídku slov","en":"Hide word bank"},
+  "Wörter anzeigen":{"cs":"Zobrazit nabídku slov","en":"Show word bank"},
+  "Setze den Satz zusammen.":{"cs":"Sestav větu ze slov.","en":"Build the sentence."},
+  "Tippe die Wörter in der richtigen Reihenfolge an.":{"cs":"Klepej na slova ve správném pořadí.","en":"Tap the words in the correct order."},
+  "Verfügbare Wörter":{"cs":"Nabídka slov","en":"Available words"},
+  "Dein Satz":{"cs":"Tvá věta","en":"Your sentence"},
+  "Wort auswählen: {0}":{"cs":"Přidat slovo: {0}","en":"Add word: {0}"},
+  "Wort entfernen: {0}":{"cs":"Odebrat slovo: {0}","en":"Remove word: {0}"},
+  "Satz leeren":{"cs":"Vymazat větu","en":"Clear sentence"},
+  "Wähle Wörter oder schreibe selbst.":{"cs":"Vyber slova nebo napiš vlastní překlad.","en":"Choose words or type your own translation."},
+  "Wörter werden hier angezeigt.":{"cs":"Tady se objeví vybraná slova.","en":"Selected words appear here."},
+  "Zusätzliche Wörter gehören nicht zum Satz.":{"cs":"Některá slova do věty nepatří.","en":"Some words do not belong in the sentence."},
+  "Falsch – vergleiche die Wortfolge mit dem Beispiel.":{"cs":"Nesprávně – porovnej pořadí slov s příkladem.","en":"Incorrect — compare the word order with the example."},
+
   "Sprachen & Bildung":{"cs":"Jazyky a vzdělávání","en":"Languages & learning"},
   "Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.":{"cs":"Překládej krátká životní moudra mezi němčinou, češtinou a angličtinou.","en":"Translate short words of wisdom between German, Czech and English."},
   "10 Sätze · ohne Zeitdruck":{"cs":"10 vět · bez časového limitu","en":"10 sentences · no time limit"},
@@ -1135,7 +1185,7 @@ const games = {
   shop:{category:'Einzelhandel',title:'Kassenblitz',headline:'KASSEN<br>BLITZ',description:'Scanne alle Artikel auf dem Einkaufszettel. Die Aufträge wachsen auf bis zu fünf Artikel, während die Zeit pro Auftrag schrumpft.',detail:'30 Sekunden',partner:'DEMO STADTLADEN',color:'#cab3ff',reward:'auf den nächsten Einkauf',score:'ARTIKEL',errors:'FEHLER',controls:'Anklicken oder Tasten 1–6'},
   sport:{category:'Sport & Freizeit',title:'Elfmeter',headline:'ELF<br>METER',description:'Triff das grüne Fenster. Treffer bringen Zeit, Fehlschüsse kosten Zeit und das Fenster wird kleiner.',detail:'10 Schüsse · 18 Sekunden Startzeit',partner:'DEMO SPORTPARK',color:'#a9e3a9',reward:'auf den nächsten Eintritt',score:'TORE',errors:'VERSUCHE',controls:'Schaltfläche Schießen oder Leertaste'},
   space:{category:'Gaming & Arcade',title:'Orbit Defender',headline:'ORBIT<br>DEFENDER',description:'Lenke das Raumschiff, stoppe die immer schnelleren Drohnen und weiche ihren Schüssen aus. Dein Schiff feuert automatisch.',detail:'32 Sekunden Startzeit',partner:'DEMO ARCADE ARENA',color:'#b8a1ff',reward:'auf die nächste Spielsession',score:'TREFFER',errors:'VERLUSTE',hint:'Links/rechts steuern · auf dem Handy ziehen'},
-  wisdom:{category:'Sprachen & Bildung',title:'Wisdom Master',headline:'WISDOM<br>MASTER',description:'Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.',detail:'10 Sätze · ohne Zeitdruck',partner:'FEEL FREE · WISDOM',color:'#a1e6ce',reward:'auf den nächsten Sprachkurs',hint:'Schreibe deine Übersetzung.'},
+  wisdom:{category:'Sprachen & Bildung',title:'Wisdom Master',headline:'WISDOM<br>MASTER',description:'Übersetze kurze Lebensweisheiten zwischen Deutsch, Tschechisch und Englisch.',detail:'10 Sätze · ohne Zeitdruck',partner:'FEEL FREE · WISDOM',color:'#a1e6ce',reward:'auf den nächsten Sprachkurs',hint:'Wähle Wörter oder schreibe selbst.'},
   city:{category:'Logistik & Stadtverkehr',title:'City Courier',headline:'CITY<br>COURIER',description:'Fahre durch die Stadt, hole Pakete am gelben Punkt ab und liefere sie am grünen Punkt aus. Jede Lieferung bringt +3 s. Kollisionen kosten 2 s.',detail:'45 Sekunden Startzeit',partner:'DONAU CITY EXPRESS',color:'#f9c96b',reward:'auf die nächste Lieferung',score:'LIEFERUNGEN',errors:'KOLLISIONEN',hint:'Pfeiltasten oder WASD · Richtungstasten auf dem Handy'},
   aqua:{category:'Schwimmbad & Erlebnisbad',title:'Aqua Sprint',headline:'AQUA<br>SPRINT',description:'Klicke oder tippe links und rechts im Wechsel. Jeder gültige Zug bringt 4 Meter. Die schnellste Zeit über 100 Meter gewinnt.',detail:'100 m Kraul',partner:'DEMO ERLEBNISBAD',color:'#99eff5',reward:'auf den nächsten Eintritt',score:'METER',errors:'RESTZEIT',hint:'Zwei Tasten für die Daumen · am PC Maustasten im Becken oder Pfeiltasten'}
 };
@@ -2419,8 +2469,13 @@ canvas.addEventListener('pointermove',event=>{
 for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
   canvas.addEventListener(eventName,event=>{if(event.pointerId===laundryPointer) laundryPointer=null;});
 }
+let lastArcadeMode='race',lastArcadePartner='';
 function selectMode(next, name){
+  if(mode!=='wisdom'&&next==='wisdom'){lastArcadeMode=mode;lastArcadePartner=sponsor.name;}
   mode=next;
+  byId('gameDiscovery').hidden=mode==='wisdom';
+  byId('tabGames').setAttribute('aria-current',mode==='wisdom'?'false':'page');
+  byId('tabWisdom').setAttribute('aria-current',mode==='wisdom'?'page':'false');
   byId('resetRound').hidden=true;
   hideReward();
   byId('timeChange').hidden=true;
@@ -2468,8 +2523,8 @@ function selectMode(next, name){
 }
 function showChoices(){
   const category=byId('category').value;
-  const examples=Object.keys(games).map(game=>[game,'']);
-  const available=market ? [...market.offers,...['city','wisdom'].filter(game=>!market.offers.some(([id])=>id===game)).map(game=>[game,''])] : examples;
+  const examples=Object.keys(games).filter(game=>game!=='wisdom').map(game=>[game,'']);
+  const available=market ? [...market.offers.filter(([game])=>game!=='wisdom'),...['city'].filter(game=>!market.offers.some(([id])=>id===game)).map(game=>[game,''])] : examples;
   const matches=available.filter(([game])=>!category || game===category);
   const offers=matches.length ? matches : [[category,'']];
   byId('choices').replaceChildren(...offers.map(([game,name],index)=>{
@@ -2604,6 +2659,73 @@ const wisdomBank=[["Nikdy neříkej nikdy.","Sag niemals nie.","Never say never.
 const wisdomNames={cs:'Čeština',de:'Deutsch',en:'English'};
 const wisdomLangs=['cs','de','en'];
 const wisdomIndex={cs:0,de:1,en:2};
+let wisdomUseWords=true;
+try{wisdomUseWords=localStorage.getItem('donausprint.wisdom.answerMode')!=='typing';}catch{}
+let wisdomTiles=[],wisdomSelected=[];
+function wisdomSplitWords(sentence){
+ return sentence.normalize('NFC').replace(/[.,!?;:…"„“”«»()\[\]–—-]/g,' ').trim().split(/\s+/).filter(Boolean);
+}
+function wisdomShuffle(items){
+ for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}
+ return items;
+}
+function wisdomPrepareWords(row){
+ const correct=wisdomSplitWords(row[wisdomIndex[wisdomTo]]);
+ const used=new Set(correct.map(wisdomNormalize));
+ const distractors=new Map();
+ for(const phrase of wisdomBank)for(const word of wisdomSplitWords(phrase[wisdomIndex[wisdomTo]])){
+  const key=wisdomNormalize(word);
+  if(key&&!used.has(key)&&key.length>2&&!distractors.has(key))distractors.set(key,word);
+ }
+ const extra=wisdomShuffle([...distractors.values()]).slice(0,Math.min(5,Math.max(3,Math.ceil(correct.length*.65))));
+ wisdomTiles=wisdomShuffle([...correct,...extra].map((word,id)=>({word,id})));
+ wisdomSelected=[];
+}
+function wisdomWordsAnswer(){return wisdomSelected.map(id=>wisdomTiles.find(t=>t.id===id).word).join(' ');}
+function wisdomWordButton(tile,selected){
+ const b=document.createElement('button');b.type='button';b.className='wisdomTile';b.textContent=tile.word;b.lang=wisdomTo;
+ b.dataset.tile=String(tile.id);
+ b.setAttribute('aria-label',localize(selected?'Wort entfernen: {0}':'Wort auswählen: {0}',tile.word));
+ b.disabled=wisdomAnswered||(!selected&&wisdomSelected.includes(tile.id));
+ if(!selected)b.dataset.used=String(wisdomSelected.includes(tile.id));
+ b.addEventListener('click',()=>{
+  if(wisdomAnswered||state!=='race'||mode!=='wisdom')return;
+  if(selected)wisdomSelected=wisdomSelected.filter(id=>id!==tile.id);
+  else if(!wisdomSelected.includes(tile.id))wisdomSelected.push(tile.id);
+  wisdomRenderWords();
+  const destination=byId(selected?'wisdomBankWords':'wisdomSelected');
+  const moved=destination.querySelector('[data-tile="'+tile.id+'"]');
+  moved?.focus({preventScroll:true});
+ });
+ return b;
+}
+function wisdomRenderWords(){
+ const selected=byId('wisdomSelected');
+ if(wisdomSelected.length)selected.replaceChildren(...wisdomSelected.map(id=>wisdomWordButton(wisdomTiles.find(t=>t.id===id),true)));
+ else{const placeholder=document.createElement('span');placeholder.className='quiet';placeholder.textContent=localize('Wörter werden hier angezeigt.');selected.replaceChildren(placeholder);}
+ byId('wisdomBankWords').replaceChildren(...wisdomTiles.map(t=>wisdomWordButton(t,false)));
+ byId('wisdomClearWords').disabled=wisdomAnswered||!wisdomSelected.length;
+ byId('wisdomCheck').disabled=wisdomUseWords&&!wisdomSelected.length;
+}
+function wisdomEntryMode(){
+ byId('wisdomModeWords').setAttribute('aria-pressed',String(wisdomUseWords));
+ byId('wisdomModeTyping').setAttribute('aria-pressed',String(!wisdomUseWords));
+ byId('wisdomModeSwitch').hidden=wisdomAnswered;
+ byId('wisdomModeDescription').textContent=localize(wisdomUseWords?'Mit Wörtern':'Selbst schreiben');
+ byId('wisdomToggleWords').textContent=localize(wisdomUseWords?'Wörter ausblenden':'Wörter anzeigen');
+ byId('wisdomToggleWords').setAttribute('aria-expanded',String(wisdomUseWords));
+ byId('wisdomWordComposer').hidden=!wisdomUseWords;
+ byId('wisdomTyping').hidden=wisdomUseWords;
+ wisdomRenderWords();
+}
+function wisdomSetEntryMode(useWords){
+ if(mode!=='wisdom'||(state==='race'&&wisdomAnswered))return;
+ if(state==='race'&&!useWords&&wisdomUseWords&&!byId('wisdomInput').value.trim())byId('wisdomInput').value=wisdomWordsAnswer();
+ wisdomUseWords=useWords;
+ try{localStorage.setItem('donausprint.wisdom.answerMode',useWords?'words':'typing');}catch{}
+ wisdomEntryMode();
+}
+
 let wisdomFrom=language==='en'?'en':language, wisdomTo=language==='en'?'de':'en';
 try{
  const pair=JSON.parse(localStorage.getItem('donausprint.wisdom.pair')||'null');
@@ -2647,6 +2769,7 @@ function wisdomSetup(){
  byId('wisdomPractice').hidden=true;byId('wisdomResult').hidden=true;
  byId('resetRound').hidden=true;byId('ready').hidden=true;byId('result').hidden=true;byId('hud').hidden=true;
  wisdomSetPair(wisdomFrom,wisdomTo);
+ wisdomAnswered=false;wisdomTiles=[];wisdomSelected=[];wisdomEntryMode();
 }
 function startWisdom(){
  if(mode!=='wisdom')return;
@@ -2665,18 +2788,21 @@ function wisdomQuestion(){
  byId('wisdomQuestion').textContent=row[wisdomIndex[wisdomFrom]];
  byId('wisdomQuestion').lang=wisdomFrom;
  input.value='';input.readOnly=false;input.lang=wisdomTo;
+ wisdomPrepareWords(row);
+ wisdomEntryMode();
  byId('wisdomDirection').textContent=wisdomNames[wisdomFrom]+' → '+wisdomNames[wisdomTo];
  byId('wisdomFeedback').hidden=true;byId('wisdomNext').hidden=true;byId('wisdomCheckActions').hidden=false;
  byId('wisdomProgress').value=wisdomAt;
  refreshWisdomText();
 }
 function refreshWisdomText(){
+ wisdomEntryMode();
  if(state==='race'&&wisdomRound.length){
   byId('wisdomNumber').textContent=localize('Satz {0} von {1}',wisdomAt+1,wisdomRound.length);
   byId('wisdomCorrect').textContent=localize('{0} richtig',wisdomHits);
   byId('wisdomStreak').textContent=localize('Serie: {0}',wisdomStreak);
   byId('wisdomNext').textContent=localize(wisdomAt===wisdomRound.length-1?'Ergebnis anzeigen':'Weiter');
-  if(wisdomOutcome)byId('wisdomFeedbackTitle').textContent=localize(wisdomOutcome==='correct'?'Richtig!':wisdomOutcome==='reveal'?'Auflösung':'Noch nicht erkannt. Vergleiche mit dem Beispiel.');
+  if(wisdomOutcome)byId('wisdomFeedbackTitle').textContent=localize(wisdomOutcome==='correct'?'Richtig!':wisdomOutcome==='reveal'?'Auflösung':wisdomUseWords?'Falsch – vergleiche die Wortfolge mit dem Beispiel.':'Noch nicht erkannt. Vergleiche mit dem Beispiel.');
  }else if(state==='result'){
   byId('wisdomResultScore').textContent=localize('{0} von {1} richtig',wisdomHits,wisdomRound.length);
   byId('wisdomResultStreak').textContent=localize('Längste Serie: {0}',wisdomMaxStreak);
@@ -2685,8 +2811,8 @@ function refreshWisdomText(){
 }
 function wisdomCheck(reveal=false){
  if(mode!=='wisdom'||state!=='race'||wisdomAnswered)return;
- const input=byId('wisdomInput'),answer=wisdomNormalize(input.value);
- if(!reveal&&!answer){input.focus();return;}
+ const input=byId('wisdomInput'),answer=wisdomNormalize(wisdomUseWords?wisdomWordsAnswer():input.value);
+ if(!reveal&&!answer){if(!wisdomUseWords)input.focus();return;}
  const row=wisdomRound[wisdomAt],variants=wisdomVariants(row,wisdomTo);
  const correct=!reveal&&variants.some(v=>wisdomNormalize(v)===answer);
  wisdomAnswered=true;wisdomOutcome=correct?'correct':reveal?'reveal':'miss';
@@ -2719,8 +2845,17 @@ function finishWisdom(){
 }
 function wisdomNext(){
  if(mode!=='wisdom'||state!=='race'||!wisdomAnswered)return;
- wisdomAt++;if(wisdomAt>=wisdomRound.length)finishWisdom();else{wisdomQuestion();byId('wisdomInput').focus({preventScroll:true});}
+ wisdomAt++;if(wisdomAt>=wisdomRound.length)finishWisdom();else{wisdomQuestion();if(!wisdomUseWords)byId('wisdomInput').focus({preventScroll:true});}
 }
+byId('wisdomModeWords').addEventListener('click',()=>wisdomSetEntryMode(true));
+byId('wisdomModeTyping').addEventListener('click',()=>wisdomSetEntryMode(false));
+byId('wisdomToggleWords').addEventListener('click',()=>wisdomSetEntryMode(!wisdomUseWords));
+byId('wisdomClearWords').addEventListener('click',()=>{if(mode==='wisdom'&&state==='race'&&!wisdomAnswered){wisdomSelected=[];wisdomRenderWords();}});
+function showPortalTab(){
+ if(location.hash==='#wisdom'){if(mode!=='wisdom')selectMode('wisdom');}
+ else if(mode==='wisdom')selectMode(lastArcadeMode,lastArcadePartner);
+}
+addEventListener('hashchange',showPortalTab);
 byId('wisdomFrom').addEventListener('change',e=>wisdomSetPair(e.target.value,e.target.value===wisdomTo?wisdomFrom:wisdomTo));
 byId('wisdomTo').addEventListener('change',e=>wisdomSetPair(e.target.value===wisdomFrom?wisdomTo:wisdomFrom,e.target.value));
 byId('wisdomSwap').addEventListener('click',()=>wisdomSetPair(wisdomTo,wisdomFrom));
@@ -2743,6 +2878,7 @@ if(['DE','AT','CZ'].includes(presetCountry) && presetPostal){
   byId('postal').value=presetPostal;
   byId('location').requestSubmit();
 } else showChoices();
+showPortalTab();
 setInterval(()=>{if(!document.hidden) refreshDaily();},60000);
 requestAnimationFrame(loop);
 </script>
