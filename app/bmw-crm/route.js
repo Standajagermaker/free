@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import workspace from "./workspace.json";
 
@@ -14,10 +14,13 @@ const cookieOptions = {
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax"
 };
+const formCookieName = (cookieOptions.secure ? "__Host-" : "") + "feel-free-bmw-form";
+const formTokenPattern = /^[a-f0-9]{64}$/;
+const logoutButton = '<button name="action" value="logout">';
 const commonHeaders = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "private, no-store",
-  "Referrer-Policy": "no-referrer",
+  "Referrer-Policy": "same-origin",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY"
 };
@@ -30,8 +33,32 @@ const messages = {
   limit: "Příliš mnoho pokusů. Počkejte chvíli a zkuste to znovu.",
   demoInvalid: "Heslo k demo účtu nesouhlasí. Zkuste to znovu.",
   demoExpired: "Přístup k demo účtu vypršel.",
-  blocked: "Formulář odešlete přímo ze stránky BMW CRM."
+  refresh: "Přihlašovací formulář byl obnoven. Zkuste se přihlásit znovu."
 };
+
+function validFormToken(value) {
+  return typeof value === "string" && formTokenPattern.test(value);
+}
+
+function formField(token) {
+  return '<input type="hidden" name="form_token" value="' + token + '">';
+}
+
+function formPage(request, render, status = 200) {
+  const saved = request.cookies.get(formCookieName)?.value;
+  const token = validFormToken(saved) ? saved : randomBytes(32).toString("hex");
+  const response = new NextResponse(render(formField(token)), { status, headers: commonHeaders });
+  if (token !== saved) {
+    response.cookies.set(formCookieName, token, { ...cookieOptions, path: "/", maxAge: 86400 });
+  }
+  return response;
+}
+
+function workspacePage(request, accountId) {
+  return formPage(request, field => workspace
+    .replace("__ACCOUNT_ID__", accountId)
+    .replace(logoutButton, field + logoutButton));
+}
 
 function getDemoConfig() {
   try {
@@ -63,8 +90,8 @@ function hasDemoSession(token, config) {
     timingSafeEqual(Buffer.from(parts[2], "hex"), demoSignature(config, expires));
 }
 
-function signInPage(message, status = 200) {
-  return new NextResponse(`<!doctype html>
+function signInPage(request, message, status = 200) {
+  return formPage(request, field => `<!doctype html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Přihlášení · BMW kusovník a CRM</title>
 <style>
@@ -74,11 +101,12 @@ function signInPage(message, status = 200) {
 ${getDemoConfig() ? '<p>Na ukázku se můžete přihlásit demo účtem bez registrace.</p>' : ''}
 ${message ? '<p class="message" role="status">' + messages[message] + '</p>' : ''}
 <form method="post" action="${path}">
+${field}
 <label>E-mail<input type="email" name="email" autocomplete="username" maxlength="254" required></label>
 <label>Heslo<input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
 <button name="action" value="login">Přihlásit se</button>
 <button name="action" value="register">Vytvořit účet</button>
-</form></section></main></body></html>`, { status, headers: commonHeaders });
+</form></section></main></body></html>`, status);
 }
 
 function signInMessage(message) {
@@ -125,37 +153,38 @@ export async function GET(request) {
   const token = request.cookies.get(cookieName)?.value;
   if (!token) {
     const info = new URL(request.url).searchParams.get("info");
-    return signInPage(Object.hasOwn(messages, info) ? info : undefined);
+    return signInPage(request, Object.hasOwn(messages, info) ? info : undefined);
   }
   if (token.startsWith("demo.")) {
     if (!hasDemoSession(token, getDemoConfig())) return goToWorkspace();
-    return new NextResponse(workspace.replace("__ACCOUNT_ID__", "demo-interview"), { headers: commonHeaders });
+    return workspacePage(request, "demo-interview");
   }
   try {
     const response = await supabaseAuth("user", { token });
     if (response.status === 401 || response.status === 403) return goToWorkspace();
-    if (!response.ok) return signInPage("unavailable", 503);
+    if (!response.ok) return signInPage(request, "unavailable", 503);
     const user = await response.json();
     if (!user.email_confirmed_at || !/^[\da-f-]{36}$/i.test(user.id || "")) return goToWorkspace();
-    return new NextResponse(workspace.replace("__ACCOUNT_ID__", user.id), { headers: commonHeaders });
+    return workspacePage(request, user.id);
   } catch {
-    return signInPage("unavailable", 503);
+    return signInPage(request, "unavailable", 503);
   }
 }
 
 export async function POST(request) {
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  const scheme = request.headers.get("x-forwarded-proto") || new URL(request.url).protocol.slice(0, -1);
-  if (request.headers.get("sec-fetch-site") === "cross-site" ||
-      (origin && origin !== scheme + "://" + host)) {
-    return signInPage("blocked", 403);
-  }
   let fields;
   try {
     fields = await request.formData();
   } catch {
     return signInMessage("fields");
+  }
+  const submitted = fields.get("form_token");
+  const saved = request.cookies.get(formCookieName)?.value;
+  const matchesForm = validFormToken(submitted) && validFormToken(saved) &&
+    timingSafeEqual(Buffer.from(submitted, "hex"), Buffer.from(saved, "hex"));
+  // Older tabs can still submit when the browser confirms a same-origin request.
+  if (!matchesForm && request.headers.get("sec-fetch-site") !== "same-origin") {
+    return signInMessage("refresh");
   }
   const action = fields.get("action");
   if (action === "logout") return goToWorkspace();
